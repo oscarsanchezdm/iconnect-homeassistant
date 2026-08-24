@@ -33,7 +33,7 @@ async def async_setup_entry(
 class IConnectHeatingFlowSetpoint(
     CoordinatorEntity[IConnectCoordinator], NumberEntity
 ):
-    """Heating circuit flow setpoint (tempconsignacd), 40–75 °C step 5."""
+    """Shared boiler flow impuls (tempconsignacd), 40–75 °C step 5 — same as ACS target."""
 
     _attr_has_entity_name = True
     _attr_translation_key = "heating_flow_setpoint"

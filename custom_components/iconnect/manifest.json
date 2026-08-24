@@ -8,5 +8,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/osanchezdm/iconnect-homeassistant/issues",
   "requirements": ["aiohttp"],
-  "version": "0.5.4"
+  "version": "0.6.0"
 }

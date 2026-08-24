@@ -34,35 +34,35 @@ def _on(val: Any) -> bool:
 BINARY_SENSORS: tuple[IConnectBinaryDescription, ...] = (
     IConnectBinaryDescription(
         key="demandaquemador",
-        name="Cremador",
+        translation_key="burner",
         device_class=BinarySensorDeviceClass.RUNNING,
         value_fn=lambda d: _on(d.get("demandaquemador")),
     ),
     IConnectBinaryDescription(
         key="calderaon",
-        name="Caldera encesa",
+        translation_key="boiler_on",
         device_class=BinarySensorDeviceClass.POWER,
         value_fn=lambda d: _on(d.get("calderaon")),
     ),
     IConnectBinaryDescription(
         key="demandaacs",
-        name="Demanda ACS",
+        translation_key="acs_demand",
         value_fn=lambda d: _on(d.get("demandaacs")),
     ),
     IConnectBinaryDescription(
         key="demandacalefaccioncd",
-        name="Demanda calefacció",
+        translation_key="heating_demand",
         value_fn=lambda d: _on(d.get("demandacalefaccioncd")),
     ),
     IConnectBinaryDescription(
         key="antihielo",
-        name="Antigel",
+        translation_key="frost_protection",
         device_class=BinarySensorDeviceClass.COLD,
         value_fn=lambda d: _on(d.get("antihielo")),
     ),
     IConnectBinaryDescription(
         key="has_error",
-        name="Alarma",
+        translation_key="alarm",
         device_class=BinarySensorDeviceClass.PROBLEM,
         value_fn=lambda d: normalize_alarm_code(d.get("error")) is not None,
         alarm_attrs=True,

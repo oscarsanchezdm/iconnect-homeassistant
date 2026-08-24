@@ -1,7 +1,2 @@
 pull_schedules:
-  name: Baixar horaris de Domusa
-  description: Sobreescriu els Schedule helpers d'HA amb els programes setmanals de la caldera (ACS + calefacció).
-
 push_schedules:
-  name: Pujar horaris a Domusa
-  description: Envia els Schedule helpers d'HA (ACS + calefacció) a l'API del núvol Domusa.

@@ -81,10 +81,10 @@ _ZONE_FIELDS = {
     },
 }
 
-_DEFAULT_LABELS = {
-    ZONE_CD: "Calefacció",
-    ZONE_CM1: "Calefacció mescla 1",
-    ZONE_CM2: "Calefacció mescla 2",
+_ZONE_TRANSLATION_KEYS = {
+    ZONE_CD: "heating_cd",
+    ZONE_CM1: "heating_cm1",
+    ZONE_CM2: "heating_cm2",
 }
 
 
@@ -114,7 +114,7 @@ async def async_setup_entry(
 
 
 class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
-    """ACS as a thermostat: current (temprealacs) vs flow setpoint (tempconsignaacs)."""
+    """ACS: current water (temprealacs) vs shared impuls (tempconsignacd)."""
 
     _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_hvac_modes = [HVACMode.HEAT, HVACMode.OFF]
@@ -122,15 +122,19 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
     _attr_max_temp = FLOW_SETPOINT_MAX
     _attr_target_temperature_step = FLOW_SETPOINT_STEP
     _attr_has_entity_name = True
-    _attr_name = "ACS"
     _attr_translation_key = "acs"
-    _attr_preset_modes = ["eco", "boost", "home", "comfort"]
 
     def __init__(self, coordinator: IConnectCoordinator) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.boiler_id}_acs_climate"
         self._attr_device_info = iconnect_device_info(coordinator)
         self._optimistic_target: float | None = None
+        # familia 1: only one impuls (tempconsignacd); no separate ACS manual preset.
+        config = coordinator.data.get("config") or {}
+        if config.get("familia") == 1:
+            self._attr_preset_modes = ["eco", "boost", "home"]
+        else:
+            self._attr_preset_modes = ["eco", "boost", "home", "comfort"]
 
     def _estado(self) -> dict[str, Any]:
         return self.coordinator.data.get("estado") or {}
@@ -160,42 +164,68 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
 
     @property
     def current_temperature(self) -> float | None:
-        return valid_temp(self._estado().get("temprealacs"), lo=0, hi=95)
+        """Actual ACS water temperature (sonda ACS → temprealacs)."""
+        return valid_temp(self._estado().get("temprealacs"), lo=5.0, hi=95.0)
+
+    def _acs_effectively_off(self) -> bool:
+        """True when ACS is off (no program / eco / plus)."""
+        if self._in_program:
+            return False
+        e = self._estado()
+        if e.get("m_plusdx") in (True, 1, "1") or e.get("m_ecodx") in (
+            True,
+            1,
+            "1",
+        ):
+            return False
+        if not self._familia1 and self._truthy(e.get("modomanualacs")):
+            return False
+        return True
+
+    def _flow_impuls(self) -> float | None:
+        """Shared boiler flow setpoint — only impuls the boiler accepts."""
+        return parse_flow_value(self._estado().get("tempconsignacd"))
 
     @property
     def target_temperature(self) -> float | None:
-        parsed = parse_flow_value(self._estado().get("tempconsignaacs"))
-        if parsed is not None:
-            self._optimistic_target = None
-            return parsed
-        return self._optimistic_target
+        """Same consigna impuls as the Number entity (tempconsignacd)."""
+        if self._acs_effectively_off():
+            return None
+        if self._optimistic_target is not None:
+            return self._optimistic_target
+        return self._flow_impuls()
 
     @property
     def hvac_mode(self) -> HVACMode:
-        e = self._estado()
         if self._familia1:
-            if self._in_program:
-                return HVACMode.HEAT
-            if e.get("m_plusdx") in (True, 1, "1") or e.get("m_ecodx") in (
-                True,
-                1,
-                "1",
-            ):
-                return HVACMode.HEAT
-            # Numeric temp mode (manual impuls) also counts as HEAT
-            if parse_flow_value(e.get("tempconsignaacs")) is not None:
-                return HVACMode.HEAT
-            return HVACMode.OFF
-        if e.get("modofunccaldera") == 0:
+            return HVACMode.OFF if self._acs_effectively_off() else HVACMode.HEAT
+        if self._estado().get("modofunccaldera") == 0:
             return HVACMode.OFF
         return HVACMode.HEAT
 
     @property
     def hvac_action(self) -> HVACAction | None:
+        """Escalfa només mentre hi ha demanda i encara no s'ha arribat a l'impuls."""
         if self.hvac_mode == HVACMode.OFF:
             return HVACAction.OFF
-        if self._truthy(self._estado().get("demandaacs")):
+
+        current = self.current_temperature
+        target = self.target_temperature
+        e = self._estado()
+        demand = self._truthy(e.get("demandaacs"))
+        pump = self._truthy(e.get("bombaacs"))
+
+        # Already at / above flow setpoint → idle (ACS does not overshoot on purpose).
+        if (
+            current is not None
+            and target is not None
+            and current >= target - 0.5
+        ):
+            return HVACAction.IDLE
+
+        if demand or (pump and current is not None and target is not None and current < target):
             return HVACAction.HEATING
+
         return HVACAction.IDLE
 
     @property
@@ -208,8 +238,6 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
                 return "boost"  # Plus
             if e.get("m_ecodx") in (True, 1, "1"):
                 return "eco"
-            if parse_flow_value(e.get("tempconsignaacs")) is not None:
-                return "comfort"  # Manual (impuls)
             return None
         if self._truthy(e.get("modomanualacs")):
             return "comfort"
@@ -224,6 +252,8 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
             delta = round(target - current, 1)
         e = self._estado()
         return {
+            "water_temperature": current,
+            "flow_setpoint": target,
             "demand": self._truthy(e.get("demandaacs")),
             "pump": self._truthy(e.get("bombaacs")),
             "delta_to_target": delta,
@@ -231,36 +261,30 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
         }
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
+        """Write the shared boiler flow impuls (tempconsignacd)."""
         temperature = kwargs.get(ATTR_TEMPERATURE)
         if temperature is None:
             return
         target = round_flow_setpoint(float(temperature))
         self._optimistic_target = target
-        api = self.coordinator.api
-        bid = self.coordinator.boiler_id
         try:
-            if self._familia1 and self._in_program:
-                await api.async_set_modo_programa(
-                    bid,
-                    ZONE_ACS,
-                    {"programacion": False, "modoSeleccion": "termostato2"},
-                )
-            await api.async_set_temp_manual(
-                bid,
-                ZONE_ACS,
-                {"modoSeleccion": "temp", "tempConsigna": target},
+            await self.coordinator.api.async_set_estado(
+                self.coordinator.boiler_id,
+                {"tempconsignacd": target},
             )
         except IConnectApiError as err:
             self._optimistic_target = None
             raise api_error(err) from err
         await self.coordinator.async_refresh_after_write()
+        if self._flow_impuls() is not None:
+            self._optimistic_target = None
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         api = self.coordinator.api
         bid = self.coordinator.boiler_id
         try:
             if preset_mode == "home":
-                # Programa horari ACS
+                # Programa horari ACS — impuls remains tempconsignacd
                 await api.async_set_modo_programa(
                     bid,
                     ZONE_ACS,
@@ -281,19 +305,14 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
                         "modoEcoPlus": 1 if preset_mode == "eco" else 2,
                     },
                 )
-            elif preset_mode == "comfort":
-                # Manual: consigna d'impuls numèrica
+            elif preset_mode == "comfort" and not self._familia1:
+                # Non–familia 1 only: separate ACS manual setpoint
                 target = self.target_temperature or 50.0
                 if self._in_program:
                     await api.async_set_modo_programa(
                         bid,
                         ZONE_ACS,
-                        {
-                            "programacion": False,
-                            "modoSeleccion": (
-                                "termostato2" if self._familia1 else "temp"
-                            ),
-                        },
+                        {"programacion": False, "modoSeleccion": "temp"},
                     )
                 await api.async_set_temp_manual(
                     bid,
@@ -360,14 +379,13 @@ class IConnectZoneClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity)
         self._fields = _ZONE_FIELDS[zone]
         idx = self._fields["alias_index"]
         zone_alias = aliases[idx] if idx < len(aliases) and aliases[idx] else None
-        # Always mark as heating so it is not confused with ACS
-        if zone_alias:
-            label = f"Calefacció ({zone_alias})"
-        else:
-            label = _DEFAULT_LABELS[zone]
         self._attr_unique_id = f"{coordinator.boiler_id}_{zone}_climate"
-        self._attr_name = label
         self._attr_device_info = iconnect_device_info(coordinator)
+        if zone_alias:
+            self._attr_translation_key = "heating_named"
+            self._attr_translation_placeholders = {"name": str(zone_alias)}
+        else:
+            self._attr_translation_key = _ZONE_TRANSLATION_KEYS[zone]
 
     def _estado(self) -> dict[str, Any]:
         return self.coordinator.data.get("estado") or {}
