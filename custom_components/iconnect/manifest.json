@@ -2,11 +2,11 @@
   "domain": "iconnect",
   "name": "Domusa iConnect",
   "after_dependencies": ["schedule"],
-  "codeowners": ["@osanchezdm"],
+  "codeowners": ["@oscarsanchezdm"],
   "config_flow": true,
-  "documentation": "https://github.com/osanchezdm/iconnect-homeassistant",
+  "documentation": "https://github.com/oscarsanchezdm/iconnect-homeassistant",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/osanchezdm/iconnect-homeassistant/issues",
+  "issue_tracker": "https://github.com/oscarsanchezdm/iconnect-homeassistant/issues",
   "requirements": ["aiohttp"],
   "version": "0.6.0"
 }
