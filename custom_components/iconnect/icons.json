@@ -1,0 +1,20 @@
+{
+  "entity": {
+    "climate": {
+      "acs": {
+        "default": "mdi:water-boiler",
+        "state_attributes": {
+          "preset_mode": {
+            "default": "mdi:water-thermometer",
+            "state": {
+              "eco": "mdi:leaf",
+              "boost": "mdi:thermometer-plus",
+              "home": "mdi:calendar-clock",
+              "comfort": "mdi:thermometer"
+            }
+          }
+        }
+      }
+    }
+  }
+}

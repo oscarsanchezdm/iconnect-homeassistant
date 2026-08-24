@@ -1,0 +1,52 @@
+"""Shared helpers for Domusa iConnect entities."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from homeassistant.exceptions import HomeAssistantError
+
+from .api import IConnectApiError
+from .const import FLOW_SETPOINT_MAX, FLOW_SETPOINT_MIN, FLOW_SETPOINT_STEP
+
+
+def round_flow_setpoint(value: float) -> float:
+    """Clamp and round a flow setpoint to the Domusa 5 °C grid."""
+    step = FLOW_SETPOINT_STEP
+    rounded = round(float(value) / step) * step
+    return max(FLOW_SETPOINT_MIN, min(FLOW_SETPOINT_MAX, rounded))
+
+
+def parse_flow_value(raw: Any) -> float | None:
+    """Parse a flow/ACS setpoint; treat 0 / -255 as unset."""
+    try:
+        if raw is None or float(raw) <= 0 or float(raw) == -255:
+            return None
+        return float(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def valid_temp(
+    val: Any, *, lo: float = -20.0, hi: float = 90.0
+) -> float | None:
+    """Parse a sensor temperature, filtering sentinels and out-of-range values."""
+    try:
+        if val is None:
+            return None
+        num = float(val)
+        if num <= -40 or num == -255 or num < lo or num > hi:
+            return None
+        return num
+    except (TypeError, ValueError):
+        return None
+
+
+def api_error(err: IConnectApiError) -> HomeAssistantError:
+    """Map API errors to a user-facing HomeAssistantError."""
+    if err.boiler_busy:
+        return HomeAssistantError(
+            "La caldera ha rebutjat l'ordre (554). Tanca l'app iConnect "
+            "del mòbil i torna-ho a provar d'aquí uns segons."
+        )
+    return HomeAssistantError(f"Error iConnect: {err}")

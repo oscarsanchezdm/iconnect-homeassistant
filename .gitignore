@@ -1,0 +1,29 @@
+# Home Assistant / Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.DS_Store
+
+# Reverse-engineering workspace (APKs, extracted assets, manuals)
+work/
+*.apk
+*.xapk
+*.ipa
+
+# Local secrets / scratch
+.env
+.env.*
+*.pem
+*.log
+
+# Accidental deploy leftovers
+custom_components/root@*/

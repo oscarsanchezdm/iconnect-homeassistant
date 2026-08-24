@@ -1,0 +1,80 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Domusa iConnect",
+        "description": "Use the same credentials as the iConnect mobile app. The boiler Wi-Fi module has no local API; this integration uses Domusa's Azure cloud.",
+        "data": {
+          "username": "Username / email",
+          "password": "Password"
+        }
+      },
+      "boiler": {
+        "title": "Select boiler",
+        "data": {
+          "boiler_id": "Boiler"
+        }
+      },
+      "model": {
+        "title": "Boiler model",
+        "description": "Pick the model to translate alarm codes (E-xx). {hint}",
+        "data": {
+          "boiler_model": "Model"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid username or password",
+      "cannot_connect": "Could not reach the iConnect API",
+      "no_boilers": "No boilers assigned to this account"
+    },
+    "abort": {
+      "already_configured": "This boiler is already configured"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "iConnect options",
+        "description": "Domusa cloud polling interval and boiler model (alarm text).",
+        "data": {
+          "scan_interval": "Update interval (seconds)",
+          "boiler_model": "Boiler model"
+        }
+      }
+    }
+  },
+  "entity": {
+    "climate": {
+      "acs": {
+        "name": "DHW",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Eco",
+              "boost": "Plus",
+              "home": "Schedule",
+              "comfort": "Manual (flow)"
+            }
+          }
+        }
+      }
+    },
+    "number": {
+      "heating_flow_setpoint": {
+        "name": "Flow setpoint"
+      }
+    },
+    "select": {
+      "mode_funcionament": {
+        "name": "Operating mode",
+        "state": {
+          "off": "Off",
+          "heating_only": "Heating only",
+          "winter": "Winter",
+          "summer": "Summer (DHW)"
+        }
+      }
+    }
+  }
+}
