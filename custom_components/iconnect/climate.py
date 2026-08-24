@@ -22,6 +22,10 @@ from .const import (
     FLOW_SETPOINT_MAX,
     FLOW_SETPOINT_MIN,
     FLOW_SETPOINT_STEP,
+    MODE_HEATING_ONLY,
+    MODE_OFF,
+    MODE_SUMMER,
+    MODE_WINTER,
     ZONE_ACS,
     ZONE_CD,
     ZONE_CM1,
@@ -151,6 +155,8 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
 
     @property
     def _in_program(self) -> bool:
+        if self._acs_circuit_disabled():
+            return False
         return self._estado().get("modomanualacs") not in (True, 1, "1")
 
     @property
@@ -167,8 +173,20 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
         """Actual ACS water temperature (sonda ACS → temprealacs)."""
         return valid_temp(self._estado().get("temprealacs"), lo=5.0, hi=95.0)
 
+    def _boiler_mode(self) -> int | None:
+        try:
+            return int(self._estado().get("modofunccaldera"))
+        except (TypeError, ValueError):
+            return None
+
+    def _acs_circuit_disabled(self) -> bool:
+        """App treats ACS as unavailable when boiler is off or heating-only."""
+        return self._boiler_mode() in (MODE_OFF, MODE_HEATING_ONLY)
+
     def _acs_effectively_off(self) -> bool:
-        """True when ACS is off (no program / eco / plus)."""
+        """True when ACS has no active demand path (circuit or eco/plus/program)."""
+        if self._acs_circuit_disabled():
+            return True
         if self._in_program:
             return False
         e = self._estado()
@@ -199,7 +217,7 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
     def hvac_mode(self) -> HVACMode:
         if self._familia1:
             return HVACMode.OFF if self._acs_effectively_off() else HVACMode.HEAT
-        if self._estado().get("modofunccaldera") == 0:
+        if self._boiler_mode() in (MODE_OFF, MODE_HEATING_ONLY):
             return HVACMode.OFF
         return HVACMode.HEAT
 
@@ -230,6 +248,8 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
 
     @property
     def preset_mode(self) -> str | None:
+        if self._acs_circuit_disabled():
+            return None
         e = self._estado()
         if self._in_program:
             return "home"  # built-in preset → calendar icon; UI label = Programa
@@ -329,24 +349,51 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
         await self.coordinator.async_refresh_after_write()
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
+        """Toggle ACS via boiler operating mode (familia 1) or eco/plus OFF.
+
+        On BioClass familia 1, ACS Off in the app menu (modoEcoPlus 0) only
+        leaves manual profile OFF — it does not clear circuit demand the way
+        switching to heating-only / boiler off does (same as Mode select).
+        """
         api = self.coordinator.api
         bid = self.coordinator.boiler_id
         try:
             if hvac_mode == HVACMode.OFF:
-                if self._in_program:
-                    await api.async_set_modo_programa(
+                if self._familia1:
+                    modo = self._boiler_mode()
+                    if modo == MODE_WINTER:
+                        # Keep heating; disable ACS circuit
+                        await api.async_set_operating_mode(bid, MODE_HEATING_ONLY)
+                    elif modo == MODE_SUMMER:
+                        await api.async_set_operating_mode(bid, MODE_OFF)
+                    # Already 0/1 → ACS circuit already disabled
+                else:
+                    if self._in_program:
+                        await api.async_set_modo_programa(
+                            bid,
+                            ZONE_ACS,
+                            {"programacion": False, "modoSeleccion": "termostato2"},
+                        )
+                    await api.async_set_temp_manual(
                         bid,
                         ZONE_ACS,
-                        {"programacion": False, "modoSeleccion": "termostato2"},
+                        {"modoSeleccion": "termostato2", "modoEcoPlus": 0},
                     )
-                await api.async_set_temp_manual(
-                    bid,
-                    ZONE_ACS,
-                    {"modoSeleccion": "termostato2", "modoEcoPlus": 0},
-                )
             else:
-                # Turn ACS back on in eco (default) if it was off.
-                if self.hvac_mode == HVACMode.OFF:
+                if self._familia1:
+                    modo = self._boiler_mode()
+                    if modo == MODE_OFF:
+                        await api.async_set_operating_mode(bid, MODE_SUMMER)
+                    elif modo == MODE_HEATING_ONLY:
+                        await api.async_set_operating_mode(bid, MODE_WINTER)
+                    elif self._acs_effectively_off():
+                        # Winter/summer but ACS profile OFF → eco
+                        await api.async_set_temp_manual(
+                            bid,
+                            ZONE_ACS,
+                            {"modoSeleccion": "termostato2", "modoEcoPlus": 1},
+                        )
+                elif self.hvac_mode == HVACMode.OFF:
                     await api.async_set_temp_manual(
                         bid,
                         ZONE_ACS,
