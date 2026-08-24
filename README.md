@@ -1,59 +1,57 @@
-# Domusa iConnect → Home Assistant
+# Domusa iConnect for Home Assistant
 
-Integració custom basada en enginyeria inversa de les apps **iConnect 3.3.2** i **4.2.8**.
+Integració personalitzada per controlar calderes **Domusa Teknik** amb mòdul **iConnect** des de Home Assistant, usant la mateixa API al núvol que l’app oficial.
 
-## Realitat tècnica
-
-| Què | Resultat |
-|-----|----------|
-| IP `10.10.1.81` | Mòdul **Espressif** (Wi‑Fi), visible a l’ARP |
-| Ports TCP locals | **Cap obert** (1–1024 + MQTT/HTTP comuns) |
-| App mòbil | Només parla amb `https://ic-api-app.azurewebsites.net/api` |
-| Control real | Núvol Azure → caldera (no API LAN) |
-
-Control 100% local sense núvol requeriria tap Modbus a la placa (com els projectes Bioclass HM) o firmware custom al mòdul ESP. Aquesta integració usa **l’API cloud oficial** que usa l’app.
+> El mòdul Wi‑Fi de la caldera **no exposa una API local**. Tot el control passa pel servei cloud de Domusa.
 
 ## Instal·lació
 
-1. Copia `custom_components/iconnect` a `config/custom_components/` del Home Assistant.
-2. Reinicia HA.
-3. **Afegeix integració → Domusa iConnect** amb les credencials de l’app.
-4. Tria el model de caldera (textos d’alarma E-xx).
+1. Copia la carpeta `custom_components/iconnect` a `config/custom_components/` del teu Home Assistant.
+2. Reinicia Home Assistant.
+3. Ves a **Configuració → Dispositius i serveis → Afegeix integració → Domusa iConnect**.
+4. Introdueix l’usuari i la contrasenya de l’app iConnect.
+5. Tria el model de caldera (serveix per als textos d’alarma).
 
-## Entitats
+Opcionalment pots canviar l’interval d’actualització a les opcions de la integració.
 
-- Climate ACS (temp aigua + consigna impuls compartida) i calefacció
-- Number: consigna impuls · Select: mode funcionament
-- Sensors: exterior, caldera, pressió, pellets, errors/warnings, cendrer…
-- Binary: cremador, demandes, antigel, alarma
-- Schedule helpers ACS + calefacció (sincronitzats i enllaçats al dispositiu)
+## Què ofereix
 
-Provat amb caldera `2211229729` (Saldes), familia 1, zona CD + ACS.
+- **Climate** ACS i calefacció (segons zones / família de la caldera)
+- **Consigna d’impuls** i **mode de funcionament** (apagat, només calefacció, hivern, estiu)
+- Sensors (temperatures, pressió, pellets, errors, warnings, …)
+- Binary sensors (cremador, demandes, antigel, alarma)
+- Sincronització d’horaris ACS i calefacció amb *Schedule helpers* (visibles també al dispositiu)
 
-### Traduccions
+Les entitats concretes depenen del model i de la configuració de la caldera.
 
-Els textos de la UI estan a `strings.json` / `translations/ca.json`. De moment només català; per afegir un idioma, crea `translations/<codi>.json` (còpia de `ca.json`).
+## Alarmes
 
-### Alarmes
+Si tries un model amb catàleg (p.ex. BioClass iC DX), els sensors d’error/warning i el binary d’alarma poden mostrar títol, descripció i acció recomanada.
 
-Amb model **BioClass iC DX**, error/warning i el binary Alarma inclouen `title`, `description` i `action`. Canviable a **Opcions**.
+## Traduccions
 
-## Prova ràpida de l’API
+La UI està en català (`translations/ca.json`). Per afegir un idioma, copia aquest fitxer a `translations/<codi>.json` i tradueix els textos.
+
+## Serveis
+
+| Servei | Descripció |
+|--------|------------|
+| `iconnect.pull_schedules` | Baixa els horaris de Domusa cap als Schedule d’HA |
+| `iconnect.push_schedules` | Puja els Schedule d’HA cap a Domusa |
+
+## Prova de l’API (opcional)
 
 ```bash
 pip3 install aiohttp
 python3 scripts/test_iconnect_api.py TEU_USUARI TEUA_CONTRASENYA
 ```
 
-## API (v4.2.8)
+## Notes
 
-- `POST /v1/auth/login`
-- `GET /v1/usuario/calderas/list`
-- `GET|PUT /v2/calderas/{id}/estado`
-- `GET /v2/calderas/{id}/configuracion`
-- `GET /v2/calderas/{id}/configCaldera` (`programaciones`, `perfiles`)
-- `PUT /v2/calderas/{id}/setTempManual` · `setModoPrograma` · `programaciones` · `perfiles/` · `vacaciones`
+- Cal compte iConnect i connexió a Internet a la caldera.
+- No és una integració oficial de Domusa.
+- Inspirada en l’app iConnect (API REST al núvol Azure).
 
-`modofunccaldera`: `0` off, `1` només cal, `2` hivern, `3` estiu.
+## Llicència
 
-Horaris: dies `1`–`7`, períodes en minuts (0–1440). Serveis `iconnect.pull_schedules` / `push_schedules`.
+Ús personal / comunitari. Sense garantia.

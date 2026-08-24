@@ -81,7 +81,7 @@
       "mode_funcionament": {
         "name": "Mode",
         "state": {
-          "off": "Apagat",
+          "boiler_off": "Apagat",
           "heating_only": "Només calefacció",
           "winter": "Hivern",
           "summer": "Estiu (ACS)"

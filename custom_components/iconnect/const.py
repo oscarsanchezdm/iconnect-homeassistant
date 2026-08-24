@@ -23,7 +23,8 @@ MODE_WINTER = 2
 MODE_SUMMER = 3
 
 MODOFUNCCALDERA_OPTIONS = {
-    MODE_OFF: "off",
+    # Do not use option id "off" — HA Select treats state "off" as entity off.
+    MODE_OFF: "boiler_off",
     MODE_HEATING_ONLY: "heating_only",
     MODE_WINTER: "winter",
     MODE_SUMMER: "summer",
