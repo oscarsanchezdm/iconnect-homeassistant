@@ -15,28 +15,30 @@ Control 100% local sense núvol requeriria tap Modbus a la placa (com els projec
 
 ## Instal·lació
 
-1. Copia `custom_components/iconnect` a la carpeta `config/custom_components/` del teu Home Assistant.
+1. Copia `custom_components/iconnect` a `config/custom_components/` del Home Assistant.
 2. Reinicia HA.
-3. **Configuració → Dispositius i serveis → Afegeix integració → Domusa iConnect**.
-4. Introdueix usuari i contrasenya de l’app iConnect.
-5. Tria el **model de caldera** (p.ex. BioClass iC DX) per traduir els codis d’alarma.
+3. **Afegeix integració → Domusa iConnect** amb les credencials de l’app.
+4. Tria el model de caldera (textos d’alarma E-xx).
 
 ## Entitats
 
-- **Climate** ACS: rodeta amb temp real (`temprealacs`) i consigna d’impuls (`tempconsignaacs`, 40–75 °C, salt 5); presets eco/plus/programa/manual
-- **Climate** calefacció: on/off + presets (sense temperatures si és mode termòstat de contacte)
-- **Number** consigna d’impuls calefacció (`tempconsignacd`, 40–75 °C, salt 5)
-- **Select** mode: apagat / només calefacció / hivern / estiu
-- Sensors: exterior, temp caldera, pressió, pellets, **codi error/warning** (amb títol i descripció si hi ha model), cenicero…
-- Binary: cremador, demanda ACS/calefacció, **alarma** (atributs amb detall E-xx)
+- Climate ACS (temp aigua + consigna impuls compartida) i calefacció
+- Number: consigna impuls · Select: mode funcionament
+- Sensors: exterior, caldera, pressió, pellets, errors/warnings, cendrer…
+- Binary: cremador, demandes, antigel, alarma
+- Schedule helpers ACS + calefacció (sincronitzats i enllaçats al dispositiu)
 
-Provat amb caldera `2211229729` (Saldes), familia 1, 1 zona CD + ACS.
+Provat amb caldera `2211229729` (Saldes), familia 1, zona CD + ACS.
 
-### Alarmes (v0.5+)
+### Traduccions
 
-Els camps `error` / `warning` de l’API són números (p.ex. `19` → **E-19**). Amb model **BioClass iC DX**, el sensor i el binary «Alarma» afegeixen atributs `title`, `description` i `action` (textos de l’app + manual). Es pot canviar el model a **Opcions** de la integració.
+Els textos de la UI estan a `strings.json` / `translations/ca.json`. De moment només català; per afegir un idioma, crea `translations/<codi>.json` (còpia de `ca.json`).
 
-## Prova ràpida de l’API (fora de HA)
+### Alarmes
+
+Amb model **BioClass iC DX**, error/warning i el binary Alarma inclouen `title`, `description` i `action`. Canviable a **Opcions**.
+
+## Prova ràpida de l’API
 
 ```bash
 pip3 install aiohttp
@@ -49,31 +51,9 @@ python3 scripts/test_iconnect_api.py TEU_USUARI TEUA_CONTRASENYA
 - `GET /v1/usuario/calderas/list`
 - `GET|PUT /v2/calderas/{id}/estado`
 - `GET /v2/calderas/{id}/configuracion`
-- `GET /v2/calderas/{id}/configCaldera` (inclou `programaciones` i `perfiles`)
-- `PUT /v2/calderas/{id}/setTempManual` `{zona, newModo}`
-- `PUT /v2/calderas/{id}/setModoPrograma` `{zona, newModo}`
-- `PUT /v2/calderas/{id}/programaciones` `{ACS|calefaccion1|…: {1:[…], …, 7:[…]}}`
-- `PUT /v2/calderas/{id}/perfiles/` `{acs|cd|cm1|cm2: …}`
-- `PUT /v2/calderas/{id}/vacaciones`
+- `GET /v2/calderas/{id}/configCaldera` (`programaciones`, `perfiles`)
+- `PUT /v2/calderas/{id}/setTempManual` · `setModoPrograma` · `programaciones` · `perfiles/` · `vacaciones`
 
 `modofunccaldera`: `0` off, `1` només cal, `2` hivern, `3` estiu.
 
-### Programació horària
-
-Sí, l’API ho permet (el mateix que l’app). Cada programa és un mapa de dies `1`–`7` (dilluns–diumenge) amb períodes `{timeStart, timeEnd}` en **minuts des de mitjanit** (0–1440).
-
-Tipus habituals: `ACS`, `calefaccion1`…`calefaccion5`, `recirculacionACS`, `pellets`, `caldera`.
-
-**A HA (v0.4+):** la integració crea dos *Schedule helpers* editables:
-
-- `schedule.iconnect_acs_…` — ACS  
-- `schedule.iconnect_calefaccio_…` — calefacció (programa actiu de la zona directa)
-
-Conversió automàtica Domusa ↔ HA. Cada poll:
-
-1. Si la caldera ha canviat (app) → s’actualitza el Schedule HA  
-2. Si has editat el Schedule a HA → es puja a Domusa  
-
-Serveis manuals: `iconnect.pull_schedules` / `iconnect.push_schedules`.
-
-Edita els horaris a **Configuració → Dispositius i serveis → Ajudants → Schedule**.
+Horaris: dies `1`–`7`, períodes en minuts (0–1440). Serveis `iconnect.pull_schedules` / `push_schedules`.

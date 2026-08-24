@@ -98,6 +98,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
+    # Device exists after platforms load — attach Schedule helpers to it.
+    if schedule_sync is not None:
+        schedule_sync.async_attach_to_boiler_device()
+
     async def _pull_schedules(call: ServiceCall) -> None:
         for coord in hass.data.get(DOMAIN, {}).values():
             if not isinstance(coord, IConnectCoordinator) or not coord.schedule_sync:

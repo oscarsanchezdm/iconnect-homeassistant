@@ -9,11 +9,11 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 from .api import IConnectApi, IConnectApiError
-from .const import CONF_SCHEDULE_ACS_ID, CONF_SCHEDULE_HEAT_ID
+from .const import CONF_SCHEDULE_ACS_ID, CONF_SCHEDULE_HEAT_ID, DOMAIN
 from .schedule_format import (
     HA_WEEKDAYS,
     domusa_to_ha,
@@ -178,6 +178,44 @@ class IConnectScheduleSync:
             CONF_SCHEDULE_ACS_ID: self.acs_schedule_id,
             CONF_SCHEDULE_HEAT_ID: self.heat_schedule_id,
         }
+
+    def async_attach_to_boiler_device(self) -> None:
+        """Link Schedule helpers to the Domusa boiler device (still helpers)."""
+        device = dr.async_get(self.hass).async_get_device(
+            identifiers={(DOMAIN, self.boiler_id)}
+        )
+        if device is None:
+            _LOGGER.debug(
+                "Boiler device not registered yet; schedules stay under Helpers only"
+            )
+            return
+
+        registry = er.async_get(self.hass)
+        for schedule_id in (self.acs_schedule_id, self.heat_schedule_id):
+            if not schedule_id:
+                continue
+            entry = self._registry_entry_for_schedule(schedule_id)
+            if entry is None:
+                _LOGGER.debug("Schedule %s not in entity registry", schedule_id)
+                continue
+            if entry.device_id == device.id:
+                continue
+            registry.async_update_entity(entry.entity_id, device_id=device.id)
+            _LOGGER.info(
+                "Attached schedule %s to device %s",
+                entry.entity_id,
+                device.name or self.boiler_id,
+            )
+
+    def _registry_entry_for_schedule(self, schedule_id: str) -> Any | None:
+        registry = er.async_get(self.hass)
+        by_id = registry.async_get(f"schedule.{schedule_id}")
+        if by_id is not None:
+            return by_id
+        for entry in registry.entities.values():
+            if entry.domain == "schedule" and entry.unique_id == schedule_id:
+                return entry
+        return None
 
     async def _async_ensure_helper(self, schedule_id: str | None, name: str) -> str:
         """Reuse stored id / existing helper by name, or create once."""

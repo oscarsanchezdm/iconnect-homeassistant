@@ -3,21 +3,21 @@
     "step": {
       "user": {
         "title": "Domusa iConnect",
-        "description": "Introdueix les mateixes credencials de l'app iConnect. El mòdul Wi‑Fi no té API local; s'usa el núvol Azure de Domusa.",
+        "description": "Credencials de l'app iConnect. El mòdul Wi‑Fi no té API local; s'usa el núvol Azure de Domusa.",
         "data": {
           "username": "Usuari / email",
           "password": "Contrasenya"
         }
       },
       "boiler": {
-        "title": "Selecciona la caldera",
+        "title": "Caldera",
         "data": {
           "boiler_id": "Caldera"
         }
       },
       "model": {
-        "title": "Model de caldera",
-        "description": "Tria el model per traduir els codis d'alarma (E-xx). {hint}",
+        "title": "Model",
+        "description": "Per traduir els codis d'alarma (E-xx).",
         "data": {
           "boiler_model": "Model"
         }
@@ -25,8 +25,8 @@
     },
     "error": {
       "invalid_auth": "Usuari o contrasenya incorrectes",
-      "cannot_connect": "No s'ha pogut connectar a l'API d'iConnect",
-      "no_boilers": "Aquest compte no té cap caldera assignada"
+      "cannot_connect": "No s'ha pogut connectar a iConnect",
+      "no_boilers": "Aquest compte no té cap caldera"
     },
     "abort": {
       "already_configured": "Aquesta caldera ja està configurada"
@@ -35,11 +35,11 @@
   "options": {
     "step": {
       "init": {
-        "title": "Opcions iConnect",
-        "description": "Interval de consulta al núvol Domusa i model de caldera (textos d'alarma).",
+        "title": "Opcions",
+        "description": "Interval de consulta i model (textos d'alarma).",
         "data": {
-          "scan_interval": "Interval d'actualització (segons)",
-          "boiler_model": "Model de caldera"
+          "scan_interval": "Interval (segons)",
+          "boiler_model": "Model"
         }
       }
     }
@@ -54,10 +54,22 @@
               "eco": "Eco",
               "boost": "Plus",
               "home": "Programa",
-              "comfort": "Manual (impuls)"
+              "comfort": "Manual"
             }
           }
         }
+      },
+      "heating_cd": {
+        "name": "Calefacció"
+      },
+      "heating_cm1": {
+        "name": "Calefacció mescla 1"
+      },
+      "heating_cm2": {
+        "name": "Calefacció mescla 2"
+      },
+      "heating_named": {
+        "name": "Calefacció ({name})"
       }
     },
     "number": {
@@ -67,7 +79,7 @@
     },
     "select": {
       "mode_funcionament": {
-        "name": "Mode funcionament",
+        "name": "Mode",
         "state": {
           "off": "Apagat",
           "heating_only": "Només calefacció",
@@ -75,6 +87,71 @@
           "summer": "Estiu (ACS)"
         }
       }
+    },
+    "sensor": {
+      "outdoor_temperature": {
+        "name": "Temperatura exterior"
+      },
+      "acs_water_temperature": {
+        "name": "Temperatura aigua ACS"
+      },
+      "boiler_temperature": {
+        "name": "Temperatura caldera"
+      },
+      "water_pressure": {
+        "name": "Pressió aigua"
+      },
+      "pellets_consumed": {
+        "name": "Pellets consumits"
+      },
+      "error_code": {
+        "name": "Codi error"
+      },
+      "warning_code": {
+        "name": "Codi warning"
+      },
+      "control_state": {
+        "name": "Estat control"
+      },
+      "ash_pan_level": {
+        "name": "Nivell cendrer"
+      },
+      "burner_hours": {
+        "name": "Hores cremador"
+      },
+      "pellets_counter": {
+        "name": "kg pellets"
+      }
+    },
+    "binary_sensor": {
+      "burner": {
+        "name": "Cremador"
+      },
+      "boiler_on": {
+        "name": "Caldera encesa"
+      },
+      "acs_demand": {
+        "name": "Demanda ACS"
+      },
+      "heating_demand": {
+        "name": "Demanda calefacció"
+      },
+      "frost_protection": {
+        "name": "Antigel"
+      },
+      "alarm": {
+        "name": "Alarma"
+      }
+    }
+  },
+  "services": {
+    "pull_schedules": {
+      "name": "Baixar horaris",
+      "description": "Copia els programes de la caldera als Schedule d'HA."
+    },
+    "push_schedules": {
+      "name": "Pujar horaris",
+      "description": "Envia els Schedule d'HA a Domusa."
     }
   }
 }

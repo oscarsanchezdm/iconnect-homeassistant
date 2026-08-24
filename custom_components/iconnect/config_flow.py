@@ -125,12 +125,6 @@ class IConnectConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="model",
             data_schema=schema,
-            description_placeholders={
-                "hint": (
-                    "BioClass iC DX afegeix títol i descripció dels codis E-xx "
-                    "(manual / app). Cap = només el número cru."
-                ),
-            },
         )
 
     async def _async_create(
