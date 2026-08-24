@@ -1,0 +1,398 @@
+{
+  "model": "bioclass_ic_dx",
+  "name": "BioClass iC DX",
+  "familia": 1,
+  "source": "Domusa iConnect app common + manual BioClass iC DX",
+  "alarms": {
+    "1": {
+      "display": "E-01",
+      "title": "Sonda de caldera Sc circuit obert.",
+      "description": "La sonda de la caldera està espatllada.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "2": {
+      "display": "E-02",
+      "title": "Sonda de caldera Sc cortocircuitada.",
+      "description": "La sonda de caldera està espatllada o desconectada.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "3": {
+      "display": "E-03",
+      "title": "Sonda d'ACS Sa circuit obert.",
+      "description": "La sonda d'ACS està espatllada o desconectada.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "4": {
+      "display": "E-04",
+      "title": "Sonda d'ACS Sa cortocircuitada.",
+      "description": "La sonda d'ACS està espatllada o desconectada.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "5": {
+      "display": "E-05",
+      "title": "Sobreescalfament a l'entrada del combustible",
+      "description": "El tub d'entrada de combustible ha superat la temperatura de seguretat de 80ºC. Per desbloquejar el funcionament, un cop hagi baixat la temperatura, s'haurà de prémer el botó situat al termòstat i restaurar el funcionament premeu el botó del termòstat de seguretat i restaureu-lo prement el botó RESET",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "6": {
+      "display": "E-06",
+      "title": "Fallada en l'encesa.",
+      "description": "Revisar contingut de combustible al dipòsit de reserva. Realitzar el calibratge de l'alimentador.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "7": {
+      "display": "E-07",
+      "title": "Error en fase d'inici de \"Neteja de cendres\".",
+      "description": "Error en el funcionament del sistema de neteja de cendres del cremador.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "8": {
+      "display": "E-08",
+      "title": "Error en la fase de \"Neteja de cendres\"",
+      "description": "Error al funcionament del sistema de neteja de cendres del cremador.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "9": {
+      "display": "E-09",
+      "title": "Error final de carrera FCp \"Neteja de cendres\"",
+      "description": "Error al funcionament del sistema de neteja de cendres del cremador.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "10": {
+      "display": "E-10",
+      "title": "Sobreescalfament de la caldera.",
+      "description": "L'aigua de la caldera ha superat la temperatura de seguretat de 100ºC. La caldera es desbloquejarà automàticament quan la temperatura de caldera baixi de 90ºC.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "11": {
+      "display": "E-11",
+      "title": "Termòstat de seguretat, Ts.",
+      "description": "L'aigua de la caldera ha superat la temperatura de seguretat de 110ºC. Per desbloquejar prémer el botó de l'Termòstat de Seguretat, un cop hagi baixat la temperatura.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "12": {
+      "display": "E-12",
+      "title": "Extracció del cremador, FCq.",
+      "description": "Revisar que el cremador està correctament introduït a la caldera.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "13": {
+      "display": "E-13",
+      "title": "Depressió d'aire insuficient.",
+      "description": "Revisar el correcte funcionament i connexió del sensor de pressió d'aire i que el cremador i el calaix de cendres estiguin correctament col·locats a la caldera.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "14": {
+      "display": "E-14",
+      "title": "Caiguda de depressió d'aire.",
+      "description": "Revisar el correcte funcionament i connexió del sensor de pressió d'aire i que el cremador i el calaix de cendres estiguin correctament col·locats a la caldera.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "15": {
+      "display": "E-15",
+      "title": "Depressió d'aire insuficient en pre-escombrat.",
+      "description": "Revisar el correcte funcionament i connexió del sensor de pressió d'aire i que el cremador i el calaix de cendres estiguin correctament col·locats a la caldera.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "18": {
+      "display": "E-18",
+      "title": "Fallada al sensor de pressió d'aigua.",
+      "description": "El sensor de pressió d'aiua esà espatllat o desconnectat.",
+      "action": "Per a la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "19": {
+      "display": "E-19",
+      "title": "Pressió d'aigua baixa.",
+      "description": "La pressió de l'aigua de la instal·lació està per sota de la pressió mínima ajustada al paràmetre P.19 del \"Menú Tècnic\" (per defecte 0,5 bar). Per desbloquejar-la s'haurà d'omplir la instal·lació entre 1 i 1,5 bar. Aquesta alarma pot succeir per haver buidat  l’aigua de la instal·lació, ja sigui per fuites o per operacions de manteniment.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "20": {
+      "display": "E-20",
+      "title": "Fallada en la vàlvula de seguretat.",
+      "description": "La pressió de l'aigua de la instal·lació és superior a 3,5 bar. La vàlvula de seguretat de pressió està espatllada. La caldera es bloquejarà fins que la pressió de la instal·lació baixi a 2,5 bar. S'ha de buidar la instal·lació fins a deixar la pressió de la instal.lació entre 1 - 1,5 bar.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "21": {
+      "display": "E-21",
+      "title": "Fallada del sensor de pressió d'aire.",
+      "description": "El sensor de pressió d'aiua esà espatllat o desconnectat.",
+      "action": "Per a la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "22": {
+      "display": "E-22",
+      "title": "Depressió d'aire excessiva a la llar.",
+      "description": "La depressió d'aire a la llar és excessiva. El cremador es bloquejarà fins que la depressió sigui la correcta.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "23": {
+      "display": "E-23",
+      "title": "Sobrepressió d'aire excessiva a la llar.",
+      "description": "La sobrepressió d'aire a la llar és excessiva. El cremador es bloquejarà fins que la depressió sigui la correcta.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "25": {
+      "display": "E-25",
+      "title": "Calibratge erroni.",
+      "description": "No s'ha introduït un valor del paràmetre calibratge correcte o està ajustat a Off.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "26": {
+      "display": "E-26",
+      "title": "Error de comunicació amb el control electrònic del Sistema d'Aspiració CVS.",
+      "description": "S'ha donat un error de comunicació entre la caldera i el control electrònic del Sistema d'Aspiració CVS. Quan es restauri la comunicació es desbloquejarà automàticament el funcionament.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "27": {
+      "display": "E-27",
+      "title": "Bloqueig de el Sistema d'Aspiració CVS.",
+      "description": "S'ha superat en nombre de cicles consecutius de càrrega de combustible, bloquejant el funcionament de el Sistema d'Aspiració CVS. Revisar la instal.lació de càrrega automàtica de combustible, assegurant que aquesta no estigui buida o que el combustible estigui encallat en algun lloc del conducte pneumàtic. Per desbloquejar l'alarma prémer el botó RESET de l'portamandos de la caldera.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "28": {
+      "display": "E-28",
+      "title": "Sobrepressió d'aigua.",
+      "description": "És una indicació que la pressió de l'aigua de la caldera supera 2,5 bar, alertant que la instal·lació està funcionant amb sobrepressió. El funcionament de la caldera NO es bloquejarà. Per restaurar el funcionament normal de la caldera s'haurà de buidar la caldera fins a una pressió entre 1 i 1,5 bar.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "30": {
+      "display": "E-30",
+      "title": "Sonda d'anada Sr1 circuit obert.",
+      "description": "La sonda d'anada Sr1 està espatllada o desconectada.",
+      "action": "Per a la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "31": {
+      "display": "E-31",
+      "title": "Sonda d'anada sr1 cortocircuitada.",
+      "description": "La sonda d'anada Sr1 està espatllada o desconectada.",
+      "action": "Per a la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "32": {
+      "display": "E-32",
+      "title": "Sonda d'anada Sr2 circuit obert.",
+      "description": "La sonda d'anada Sr2 està espatllada o desconectada.",
+      "action": "Per a la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "33": {
+      "display": "E-33",
+      "title": "Sonda d'anada Sr2 cortocircuitada.",
+      "description": "La sonda d'anada Sr2 està espatllada o desconectada.",
+      "action": "Per a la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "34": {
+      "display": "E-34",
+      "title": "Sonda exterior Sext circuit obert.",
+      "description": "La sonda exterior Sext està espatllada o desconectada.",
+      "action": "Per a la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "35": {
+      "display": "E-35",
+      "title": "Sonda exterior Sext cortocircuitada.",
+      "description": "La sonda exterior Sext està espatllada o desconectada.",
+      "action": "Per a la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "36": {
+      "display": "E-36",
+      "title": "Canvi del DIP-switch erroni",
+      "description": "S'ha realitzat una intervenció i canvi de la posició dels selectors de model de caldera estant la caldera connectada a la xarxa elèctrica.",
+      "action": "Es bloquejarà la caldera fins que es desconnecti i torni a connectar a la xarxa elèctrica."
+    },
+    "37": {
+      "display": "E-37",
+      "title": "Error de comunicació amb el kit hidràulic BIO.",
+      "description": "Error de comunicació entre la caldera i el control electrònic de el kit hidrulic BIO.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "38": {
+      "display": "E-38",
+      "title": "Depressió d'aire insuficient a la llar duradora.",
+      "description": "Revisar el correcte funcionament i connexió del sensor de pressió d'aire i que el cremador i el calaix de cendres estiguin correctament col·locats a la caldera.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "39": {
+      "display": "E-39",
+      "title": "Velocitat del ventilador insuficient.",
+      "description": "Funcionament incorrecte del ventilador.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "40": {
+      "display": "E-40",
+      "title": "Caiguda de volocitat del ventilador.",
+      "description": "Funcionament incorrecte del ventilador.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "41": {
+      "display": "E-41",
+      "title": "Caiguda de velocitat del venilador duradora.",
+      "description": "Funcionament incorrecte del ventilador.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "42": {
+      "display": "E-42",
+      "title": "Error de comunicació amb el kit hidràulic BIO.",
+      "description": "Error de comunicació entre la caldera i el control electrònic de el kit hidrulic BIO.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "43": {
+      "display": "E-43",
+      "title": "Cendrer Ple.",
+      "description": "Avís de que el calaix de cendres està ple. La caldera continuarà funcionant normalment.",
+      "action": "Per restaurar l'avís s'haurà de buidar el Calaix de cendres i posar a zero el comptador de \"Buidatge de cendres\" de menú \"Usuari\" (Veure apartat \"Estat de cendrer\")."
+    },
+    "45": {
+      "display": "E-45",
+      "title": "Sonda del dipòsit BT Sbt circuit obert.",
+      "description": "La sonda del dipòsit d'inèrcies BT està espatllada o desconectada.",
+      "action": "Per a la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "46": {
+      "display": "E-46",
+      "title": "Sonda del dipòsit BT Sbt cortocircuitada.",
+      "description": "La sonda del dipòsit d'inèrcies BT està espatllada o desconectada.",
+      "action": "Per a la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "47": {
+      "display": "E-47",
+      "title": "Error de comunicació amb el sensor de nivell del combustible.",
+      "description": "Error de comunicació entre la caldera i la placa base (PCB) de nivell de combustible.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "48": {
+      "display": "E-48",
+      "title": "Nivell baix de combustible al dipòsit.",
+      "description": "Després d'advertir que la tremuja es quedarà sense combustible (reserva de combustible). La caldera continuarà funcionant normalment.",
+      "action": "Torneu a omplir la tremuja amb pellets fins que el sensor restableixi l'alarma d'advertiment."
+    },
+    "49": {
+      "display": "E-49",
+      "title": "La tremuja s'ha quedat sense combustible.",
+      "description": "La tremuja està completament buida de pellets. La caldera deixa de funcionar per evitar el buidatge del sinfí.",
+      "action": "Per restablir el funcionament de la caldera torni a omplir la tremuja de pellets."
+    },
+    "50": {
+      "display": "E-50",
+      "title": "El Sistema d'Aspiració CVS i el sensor de nivell de pellets, estan connectades entre si.",
+      "description": "El Sistema d'Aspiració CVS i la unitat de detecció de nivell de pellets, estan connectats entre si a la placa princial de la caldera.",
+      "action": "Posar-se en contacte amb el S. A. T. oficial més proper, per desconnectar una de les unitats."
+    },
+    "57": {
+      "display": "E-57",
+      "title": "Sonda ambient Zona 1 circuit obert.",
+      "description": "La sonda d'ambient de la Zona 1 està espatllada o desconnectada.",
+      "action": "Per a la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "58": {
+      "display": "E-58",
+      "title": "Sonda ambient Zona 1 cortocircuitada.",
+      "description": "La sonda d'ambient de la Zona 1 està espatllada o desconnectada.",
+      "action": "Per a la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "59": {
+      "display": "E-59",
+      "title": "Sonda ambient Zona 2 circuit obert.",
+      "description": "La sonda d'ambient de la Zona 2 està espatllada o desconnectada.",
+      "action": "Per a la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "60": {
+      "display": "E-60",
+      "title": "Sonda ambient Zona 2 cortocircuitada.",
+      "description": "La sonda d'ambient de la Zona 2 està espatllada o desconnectada.",
+      "action": "Per a la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "61": {
+      "display": "E-61",
+      "title": "Sonda ambient Zona 3 circuit obert.",
+      "description": "La sonda d'ambient de la Zona 3 está espatllada o desconectada.",
+      "action": "Per a la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "62": {
+      "display": "E-62",
+      "title": "Sonda ambient Zona 3 cortocircuitada.",
+      "description": "La sonda d'ambient de la Zona 3 está espatllada o desconectada.",
+      "action": "Per a la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "63": {
+      "display": "E-63",
+      "title": "Potència insuficient.",
+      "description": "Circuit de combustió en males condicions: xemeneia obstruïda o bruta, tir insuficient, pas de fums obstruït o brut, conducte de entreada d'aire obstruït, ...",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "64": {
+      "display": "E-64",
+      "title": "Error de comunicació amb el mòdul iConnect.",
+      "description": "Error de comunicació entre la caldera i la targeta electrònica iConnect.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "65": {
+      "display": "E-65",
+      "title": "Número de sèrie de la caldera no configurat.",
+      "description": "El número de sèrie de la caldera no està programat a la placa Wi-Fi.",
+      "action": "Per configurar-lo, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "66": {
+      "display": "E-66",
+      "title": "No es detecta el Kit hidràulic BIO.",
+      "description": "No es detecta la presència del kit hidràulic BIO quan hi ha un dispositiu sense fil vinculat a la Zona 2.",
+      "action": "Per a la reparació, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "67": {
+      "display": "E-67",
+      "title": "No es detecta el Kit hidràulic BIO.",
+      "description": "No es detecta la presència del kit hidràulic BIO quan hi ha un dispositiu sense fil vinculat a la Zona 3.",
+      "action": "Per a la reparació, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "68": {
+      "display": "E-68",
+      "title": "Error de comunicació amb dispositius sense fil.",
+      "description": "Error de comunicació entre la caldera i el Receptor RF iC.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "69": {
+      "display": "E-69",
+      "title": "Bateria baixa del dispositiu sense fil de la Zona 1.",
+      "description": "Nivell de bateria baix al dispositiu sense fil de la Zona 1.",
+      "action": "Substituïu les piles abans que s'esgotin."
+    },
+    "70": {
+      "display": "E-70",
+      "title": "Bateria baixa del dispositiu sense fil de la Zona 2.",
+      "description": "Nivell de bateria baix al dispositiu sense fil de la Zona 2.",
+      "action": "Substituïu les piles abans que s'esgotin."
+    },
+    "71": {
+      "display": "E-71",
+      "title": "Bateria baixa del dispositiu sense fil de la Zona 3.",
+      "description": "Nivell de bateria baix al dispositiu sense fil de la Zona 3.",
+      "action": "Substituïu les piles abans que s'esgotin."
+    },
+    "72": {
+      "display": "E-72",
+      "title": "Bateria baixa a la sonda exterior sense fil.",
+      "description": "Nivell de bateria baix al sensor exterior sense fil.",
+      "action": "Substituïu les piles abans que s'esgotin."
+    },
+    "73": {
+      "display": "E-73",
+      "title": "Senyal baixa al dispositiu sense fil de la Zona 1.",
+      "description": "Nivell de senyal de ràdio insuficient entre el dispositiu sense fil de la Zona 1 i el Receptor RF iC.",
+      "action": "Mou el dispositiu sense fil a una zona amb millor cobertura del senyal de ràdio. Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "74": {
+      "display": "E-74",
+      "title": "Senyal baixa al dispositiu sense fil de la Zona 2.",
+      "description": "Nivell de senyal de ràdio insuficient entre el dispositiu sense fil de la Zona 2 i el Receptor RF iC.",
+      "action": "Mou el dispositiu sense fil a una zona amb millor cobertura del senyal de ràdio. Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "75": {
+      "display": "E-75",
+      "title": "Senyal baixa al dispositiu sense fil de la Zona 3.",
+      "description": "Nivell de senyal de ràdio insuficient entre el dispositiu sense fil de la Zona 3 i el Receptor RF iC.",
+      "action": "Mou el dispositiu sense fil a una zona amb millor cobertura del senyal de ràdio. Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "76": {
+      "display": "E-76",
+      "title": "Senyal baix al sensor exterior sense fil.",
+      "description": "Nivell de senyal de ràdio insuficient entre el sensor exterior sense fil i el Receptor RF iC.",
+      "action": "Mou el dispositiu sense fil a una zona amb millor cobertura del senyal de ràdio. Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    }
+  }
+}

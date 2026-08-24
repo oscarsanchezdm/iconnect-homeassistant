@@ -1,0 +1,47 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Domusa iConnect",
+        "description": "Introdueix les mateixes credencials de l'app iConnect. L'API és al núvol (Azure); el mòdul Wi‑Fi de la caldera no exposa ports locals.",
+        "data": {
+          "username": "Usuari / email",
+          "password": "Contrasenya"
+        }
+      },
+      "boiler": {
+        "title": "Selecciona la caldera",
+        "data": {
+          "boiler_id": "Caldera"
+        }
+      },
+      "model": {
+        "title": "Model de caldera",
+        "description": "Tria el model per traduir els codis d'alarma (E-xx). {hint}",
+        "data": {
+          "boiler_model": "Model"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Usuari o contrasenya incorrectes",
+      "cannot_connect": "No s'ha pogut connectar a l'API d'iConnect",
+      "no_boilers": "Aquest compte no té cap caldera assignada"
+    },
+    "abort": {
+      "already_configured": "Aquesta caldera ja està configurada"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcions iConnect",
+        "description": "Interval de consulta al núvol Domusa i model de caldera (textos d'alarma).",
+        "data": {
+          "scan_interval": "Interval d'actualització (segons)",
+          "boiler_model": "Model de caldera"
+        }
+      }
+    }
+  }
+}

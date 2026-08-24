@@ -1,0 +1,451 @@
+{
+  "model": "heat_pump_f3",
+  "name": "Bomba de calor (familia 3)",
+  "familia": 3,
+  "alarms": {
+    "1": {
+      "display": "E-01",
+      "title": "Fallo en la sonda de temperatura exterior.",
+      "description": "Circuito abierto o cortocircuito de la sonda de temperatura exterior.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "2": {
+      "display": "E-02",
+      "title": "Fallo en la sonda de temperatura del intercamiador exterior.",
+      "description": "Circuito abierto o cortocircuito en la sonda de temperatura del intercambiador exterior.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "3": {
+      "display": "E-03",
+      "title": "Fallo en la sonda de temperatura de succión.",
+      "description": "Circuito abierto o cortocircuito de la sonda de temperatura de succión.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "4": {
+      "display": "E-04",
+      "title": "Configuración incorrecta de la bomba de calor.",
+      "description": "Revise los SW1 de la tarjeta de control y todos los parámetros del Menú Configuración.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "5": {
+      "display": "E-05",
+      "title": "Configuración incorrecta de la bomba de calor.",
+      "description": "Revise los SW1 de la tarjeta de control y todos los parámetros del Menú Configuración.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "6": {
+      "display": "E-06",
+      "title": "Fallo en la sonda de temperatura de descarga.",
+      "description": "Circuito abierto o cortocircuito de la sonda de temperatura de descarga.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "7": {
+      "display": "E-07",
+      "title": "Fallo en la sonda de temperatura de ACS.",
+      "description": "Circuito abierto o cortocircuito de la sonda de temperatura de ACS.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "8": {
+      "display": "E-08",
+      "title": "Fallo en la sonda de temperatura de ida.",
+      "description": "Circuito abierto o cortocircuito de la sonda de temperatura de ida.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "9": {
+      "display": "E-09",
+      "title": "Fallo en la sonda de temperatura de retorno.",
+      "description": "Circuito abierto o cortocircuito de la sonda de temperatura de retorno.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "10": {
+      "display": "E-10",
+      "title": "Fallo en la sonda de temperatura del intercambiador interior.",
+      "description": "Circuito abierto o cortocircuito de la sonda de temperatura del intercambiador interior.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "11": {
+      "display": "E-11",
+      "title": "Fallo en el sensor de presión de alta.",
+      "description": "Circuito abierto o cortocircuito del sensor de presión de alta.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "12": {
+      "display": "E-12",
+      "title": "Fallo en el sensor de presión de baja.",
+      "description": "Circuito abierto o cortocircuito del sensor de presión de baja.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "13": {
+      "display": "E-13",
+      "title": "Protección de alta presión.",
+      "description": "La seguridad por alta presión se ha activado. Desconectar y volver a conectar la alimentación eléctrica de la bomba de calor.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "14": {
+      "display": "E-14",
+      "title": "Protección contra baja presión.",
+      "description": "La seguridad por baja presión se ha activado. Desconectar y volver a conectar la alimentación eléctrica de la bomba de calor.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "15": {
+      "display": "E-15",
+      "title": "Caudal de agua insuficiente.",
+      "description": "El caudalímetro de agua de la máquina detecta un caudal de agua inferior al permitido por cada modelo de bomba de calor (ver “Instalación hidráulica”). Desconectar y volver a conectar la alimentación eléctrica de la bomba de calor.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "16": {
+      "display": "E-16",
+      "title": "Error de comunicación.",
+      "description": "Error de comunicación entre la tarjeta PCB y el display. Revisar las conexiones eléctricas. Desconectar y volver a conectar la alimentación eléctrica de la bomba de calor.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "17": {
+      "display": "E-17",
+      "title": "Exceso de temperatura en la descarga del gas del compresor.",
+      "description": "La seguridad por temperatura de descarga del compresor se ha activado.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "18": {
+      "display": "E-18",
+      "title": "Configuración incorrecta de la bomba de calor.",
+      "description": "Revise los SW1 de la tarjeta de control y todos los parámetros del Menú Técnico.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "20": {
+      "display": "E-20",
+      "title": "Error de IPM o compresor.",
+      "description": "El compresor o IPM tienen algun problema de funcionamiento. Ver detalles de códigos de alarma E20. Revisar la instalación y desconectar y volver a conectar la alimentación eléctrica de la bomba de calor.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "21": {
+      "display": "E-21",
+      "title": "Error de voltaje.",
+      "description": "Error de voltaje en la bomba de calor. Desconectar y volver a conectar la alimentación eléctrica de la bomba de calor.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "22": {
+      "display": "E-22",
+      "title": "Diferencia de temperatura alta entre ida y retorno.",
+      "description": "Diferencia de temperatura muy alta entre la sonda de temperatura de ida y de retorno. Revisar la instalación y desconectar y volver a conectar la alimentación eléctrica de la bomba de calor.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "23": {
+      "display": "E-23",
+      "title": "Función de Antihielo en modo ACS.",
+      "description": "La función antihielo en modo ACS se ha activado 2 veces en 60 minutos. Desconectar y volver a conectar la alimentación eléctrica de la bomba de calor.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "24": {
+      "display": "E-24",
+      "title": "Función Antihielo en modo Calentamiento/Enfriamiento.",
+      "description": "La función antihielo en modo calentamiento/enfriamiento se ha activado 2 veces en 90 minutos. Desconectar y volver a conectar la alimentación eléctrica de la bomba de calor.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "26": {
+      "display": "E-26",
+      "title": "Configuración incorrecta de la bomba de calor.",
+      "description": "Revise esquema eléctrico y conector en sonda T6. Revise los SW1 de la tarjeta de control y todos los parámetros del Menú Técnico.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "27": {
+      "display": "E-27",
+      "title": "Temperatura ambiente por encima del límite.",
+      "description": "La temperatura exterior ha excedit el límit superior permès (45 ºC).",
+      "action": "La bomba de calor tornarà a funcionar quan la temperatura exterior baixi de nou."
+    },
+    "28": {
+      "display": "E-28",
+      "title": "Temperatura de retorno elevada.",
+      "description": "Temperatura de sonda de temperatura de retorno elevada en modo enfriamiento. Revisar la instalación y desconectar y volver a conectar la alimentación eléctrica de la bomba de calor.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "29": {
+      "display": "E-29",
+      "title": "Fallo en la sonda de temperatura de ambiente.",
+      "description": "Revise esquema eléctrico y conector en sonda T2. Revise los SW1 de la tarjeta de control y todos los parámetros del Menú Técnico.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "32": {
+      "display": "E-32",
+      "title": "Temperatura de ida elevada.",
+      "description": "Temperatura de sonda de temperatura de ida elevada en modo calentamiento o agua caliente sanitaria. Revisar la instalación y desconectar y volver a conectar la alimentación eléctrica de la bomba de calor.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "36": {
+      "display": "E-36",
+      "title": "Fallo de comunicación con ventilador.",
+      "description": "Fallo en el motor del ventilador.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "40": {
+      "display": "E-40",
+      "title": "Temperatura de ida baja.",
+      "description": "Temperatura de sonda de temperatura de ida baja en modo enfriamiento. Revisar la instalación y desconectar y volver a conectar la alimentación eléctrica de la bomba de calor.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "44": {
+      "display": "E-44",
+      "title": "Fallo motor ventilador.",
+      "description": "Fallo en el motor del ventilador.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "50": {
+      "display": "E-50",
+      "title": "Exceso de temperatura del intercambiador exterior.",
+      "description": "La seguridad por temperatura del intercambiador exterior se ha activado.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "56": {
+      "display": "E-56",
+      "title": "Protección de corriente.",
+      "description": "La corriente de trabajo a superado el valor máximo de trabajo para el compresor. Desconectar y volver a conectar la alimentación eléctrica de la bomba de calor.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "58": {
+      "display": "E-58",
+      "title": "Temperatura ambiente por debajo del límite.",
+      "description": "La temperatura exterior ha baixat del límit inferior permès (-25 ºC).",
+      "action": "La bomba de calor tornarà a funcionar quan la temperatura exterior pugi de nou."
+    },
+    "59": {
+      "display": "E-59",
+      "title": "Sonda de ida y retorno invertidas o fallo de válvula 4 vías.",
+      "description": "Sonda de temperatura de ida y retorno invertidas o fallo de válvula 4 vías. Revisar la instalación y desconectar y volver a conectar la alimentación eléctrica de la bomba de calor.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "60": {
+      "display": "E-60",
+      "title": "Fallo en la sonda de temperatura de A.C.S.",
+      "description": "Circuito abierto o cortocircuito de la sonda de temperatura de A.C.S.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "61": {
+      "display": "E-61",
+      "title": "Fallo en la sonda de temperatura ambiente.",
+      "description": "Circuito abierto o cortocircuito de la sonda de temperatura ambiente.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "62": {
+      "display": "E-62",
+      "title": "Fallo en la sonda de temperatura OTC.",
+      "description": "Circuito abierto o cortocircuito de la sonda de temperatura OTC.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "63": {
+      "display": "E-63",
+      "title": "Fallo en la sonda de temperatura del depósito de inercia.",
+      "description": "Circuito abierto o cortocircuito de la sonda de temperatura del depósito de inercia.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "65": {
+      "display": "E-65",
+      "title": "Fallo en el medidor de energía bidireccional.",
+      "description": "Fallo de comunicación entre el medidor de energía bidireccional y el módulo interior Easy Connect. Revisar el cableado y la conexión entre ambos dispositivos. Revisar la correcta configuración de la dirección (\"ADD\") de comunicación en el medidor de energía.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "66": {
+      "display": "E-66",
+      "title": "Fallo de comunicación del módulo interior.",
+      "description": "Fallo de comunicación entre el módulo interior Easy Connect y la unidad exterior Dual Clima HT EC. Revisar el cableado y la conexión entre ambos dispositivos.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "67": {
+      "display": "E-67",
+      "title": "Fallo en la sonda de temperatura del depósito de inercia en cascada.",
+      "description": "Circuito abierto o cortocircuito de la sonda de temperatura del depósito de inercia con el funcionamiento en cascada habilitado.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "68": {
+      "display": "E-68",
+      "title": "Error de configuración del funcionamiento en cascada.",
+      "description": "El ajuste del DIP-Switch SW3-1 no es correcto, al habilitar el funcionamiento en cascada del módulo interior.",
+      "action": "Configurar el DIP-Switch SW3-1."
+    },
+    "69": {
+      "display": "E-69",
+      "title": "Sonda d'anada Sr1 circuit obert.",
+      "description": "La sonda d'anada Sr1 està espatllada o desconectada.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "70": {
+      "display": "E-70",
+      "title": "Sonda d'anada sr1 cortocircuitada.",
+      "description": "La sonda d'anada Sr1 està espatllada o desconectada.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "71": {
+      "display": "E-71",
+      "title": "Sonda d'anada Sr2 circuit obert.",
+      "description": "La sonda d'anada Sr2 està espatllada o desconectada.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "72": {
+      "display": "E-72",
+      "title": "Sonda d'anada Sr2 cortocircuitada.",
+      "description": "La sonda d'anada Sr2 està espatllada o desconectada.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "73": {
+      "display": "E-73",
+      "title": "La sonda exterior Sext està espatllada o desconectada.",
+      "description": null,
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "74": {
+      "display": "E-74",
+      "title": "La sonda exterior Sext està espatllada o desconectada.",
+      "description": "La sonda exterior Sext està espatllada o desconectada.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "75": {
+      "display": "E-75",
+      "title": "Error de comunicació amb el kit hidràulic AIR.",
+      "description": "Error de comunicació entre la caldera i el control electrònic de el kit hidrulic BIO.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "76": {
+      "display": "E-76",
+      "title": "Sonda ambient Zona 1 circuit obert.",
+      "description": "La sonda d'ambient de la Zona 1 està espatllada o desconnectada.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "77": {
+      "display": "E-77",
+      "title": "Sonda ambient Zona 1 cortocircuitada.",
+      "description": "La sonda d'ambient de la Zona 1 està espatllada o desconnectada.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "78": {
+      "display": "E-78",
+      "title": "Sonda ambient Zona 2 circuit obert.",
+      "description": "La sonda d'ambient de la Zona 2 està espatllada o desconnectada.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "79": {
+      "display": "E-79",
+      "title": "Sonda ambient Zona 2 cortocircuitada.",
+      "description": "La sonda d'ambient de la Zona 2 està espatllada o desconnectada.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "80": {
+      "display": "E-80",
+      "title": "Sonda ambient Zona 3 circuit obert.",
+      "description": "La sonda d'ambient de la Zona 3 está espatllada o desconectada.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "81": {
+      "display": "E-81",
+      "title": "Sonda ambient Zona 3 cortocircuitada.",
+      "description": "La sonda d'ambient de la Zona 3 está espatllada o desconectada.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "82": {
+      "display": "E-82",
+      "title": "Error de comunicació amb el mòdul iConnect.",
+      "description": "Error de comunicació entre la caldera i la targeta electrònica iConnect.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "83": {
+      "display": "E-83",
+      "title": "No es detecta el Kit hidràulic AIR.",
+      "description": "No es detecta la presència del kit hidràulic AIR quan hi ha un dispositiu sense fil vinculat a la Zona 1.",
+      "action": "Per a la reparació, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "84": {
+      "display": "E-84",
+      "title": "No es detecta el Kit hidràulic AIR.",
+      "description": "No es detecta la presència del kit hidràulic AIR quan hi ha un dispositiu sense fil vinculat a la Zona 2.",
+      "action": "Per a la reparació, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "85": {
+      "display": "E-85",
+      "title": "No es detecta el Kit hidràulic AIR.",
+      "description": "No es detecta la presència del kit hidràulic AIR quan hi ha un dispositiu sense fil vinculat a la Zona 3.",
+      "action": "Per a la reparació, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "86": {
+      "display": "E-86",
+      "title": "Error de comunicació amb dispositius sense fil.",
+      "description": "Error de comunicació entre la caldera i el Receptor RF iC.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "87": {
+      "display": "E-87",
+      "title": "Bateria baixa del dispositiu sense fil de la Zona 1.",
+      "description": "Nivell de bateria baix al dispositiu sense fil de la Zona 1.",
+      "action": "Substituïu les piles abans que s'esgotin."
+    },
+    "88": {
+      "display": "E-88",
+      "title": "Bateria baixa del dispositiu sense fil de la Zona 2.",
+      "description": "Nivell de bateria baix al dispositiu sense fil de la Zona 2.",
+      "action": "Substituïu les piles abans que s'esgotin."
+    },
+    "89": {
+      "display": "E-89",
+      "title": "Bateria baixa del dispositiu sense fil de la Zona 3.",
+      "description": "Nivell de bateria baix al dispositiu sense fil de la Zona 3.",
+      "action": "Substituïu les piles abans que s'esgotin."
+    },
+    "90": {
+      "display": "E-90",
+      "title": "Bateria baixa a la sonda exterior sense fil.",
+      "description": "Nivell de bateria baix al sensor exterior sense fil.",
+      "action": "Substituïu les piles abans que s'esgotin."
+    },
+    "91": {
+      "display": "E-91",
+      "title": "Senyal baixa al dispositiu sense fil de la Zona 1.",
+      "description": "Nivell de senyal de ràdio insuficient entre el dispositiu sense fil de la Zona 1 i el Receptor RF iC.",
+      "action": "Mou el dispositiu sense fil a una zona amb millor cobertura del senyal de ràdio. Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "92": {
+      "display": "E-92",
+      "title": "Senyal baixa al dispositiu sense fil de la Zona 2.",
+      "description": "Nivell de senyal de ràdio insuficient entre el dispositiu sense fil de la Zona 2 i el Receptor RF iC.",
+      "action": "Mou el dispositiu sense fil a una zona amb millor cobertura del senyal de ràdio. Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "93": {
+      "display": "E-93",
+      "title": "Senyal baixa al dispositiu sense fil de la Zona 3.",
+      "description": "Nivell de senyal de ràdio insuficient entre el dispositiu sense fil de la Zona 3 i el Receptor RF iC.",
+      "action": "Mou el dispositiu sense fil a una zona amb millor cobertura del senyal de ràdio. Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "94": {
+      "display": "E-94",
+      "title": "Senyal baix al sensor exterior sense fil.",
+      "description": "Nivell de senyal de ràdio insuficient entre el sensor exterior sense fil i el Receptor RF iC.",
+      "action": "Mou el dispositiu sense fil a una zona amb millor cobertura del senyal de ràdio. Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "95": {
+      "display": "E-95",
+      "title": "Fallo del sensor de gas refrigerant R290.",
+      "description": "Sensor de gas refrigerant R290 fet malbé o desconnectat.",
+      "action": "Per a la reparació, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "96": {
+      "display": "E-96",
+      "title": "El sensor de gas refrigerant R290 gairebé ha caducat.",
+      "description": "La vida útil del sensor de gas refrigerant R290 està a punt d'acabar.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "97": {
+      "display": "E-97",
+      "title": "Sensor de gas refrigerant R290 caducat.",
+      "description": "La vida útil del sensor de gas refrigerant R290 està esgotada. Substituïu el sensor.",
+      "action": "Per la seva substitució, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "98": {
+      "display": "E-98",
+      "title": "Fuita de gas refrigerant R290.",
+      "description": "S'ha detectat una fugida de gas refrigerant R290.",
+      "action": "Per a la reparació, posar-se en contacte amb el S. A. T. oficial més proper."
+    },
+    "99": {
+      "display": "E-99",
+      "title": "Fallo de comunicación.",
+      "description": "Fallo de comunicación entre la tarjeta de potencia y módulo IPM. Revisar el cableado.",
+      "action": "Si aquesta alarma és repetitiva, posar-se en contacte amb el S. A. T. oficial més proper."
+    }
+  }
+}
