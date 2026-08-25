@@ -118,9 +118,6 @@
       },
       "burner_hours": {
         "name": "Hores cremador"
-      },
-      "pellets_counter": {
-        "name": "kg pellets"
       }
     },
     "binary_sensor": {
@@ -141,6 +138,11 @@
       },
       "alarm": {
         "name": "Alarma"
+      }
+    },
+    "button": {
+      "reset_pellets_consumed": {
+        "name": "Restablir pellets consumits"
       }
     }
   },

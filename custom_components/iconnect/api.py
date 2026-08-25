@@ -138,6 +138,16 @@ class IConnectApi:
     async def async_get_contadores(self, boiler_id: str) -> dict[str, Any]:
         return await self._request("GET", f"/v2/calderas/{boiler_id}/contadores")
 
+    async def async_reset_contadores(
+        self, boiler_id: str, fields: dict[str, Any]
+    ) -> Any:
+        """Reset counters (same as app: PUT /contadores with e.g. {contkilos: 0})."""
+        return await self._request_write(
+            "PUT",
+            f"/v2/calderas/{boiler_id}/contadores",
+            json_body=fields,
+        )
+
     async def async_set_schedule(
         self, boiler_id: str, program_type: str, schedule: dict[str, Any]
     ) -> Any:

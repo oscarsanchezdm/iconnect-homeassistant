@@ -18,9 +18,12 @@ Opcionalment pots canviar l’interval d’actualització a les opcions de la in
 
 - **Climate** ACS i calefacció (segons zones / família de la caldera)
 - **Consigna d’impuls** i **mode de funcionament** (apagat, només calefacció, hivern, estiu)
-- Sensors (temperatures, pressió, pellets, errors, warnings, …)
+- Sensors (temperatures, pressió, pellets consumits, nivell cendrer, errors…)
 - Binary sensors (cremador, demandes, antigel, alarma)
+- Botó per restablir el comptador de pellets consumits
 - Sincronització d’horaris ACS i calefacció amb *Schedule helpers* (visibles també al dispositiu)
+
+Cada cicle de polling fa **un GET** d’estat en viu; configuració, comptadors i horaris es refresquen menys sovint.
 
 Les entitats concretes depenen del model i de la configuració de la caldera.
 

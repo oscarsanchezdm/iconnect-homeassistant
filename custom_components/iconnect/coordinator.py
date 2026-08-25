@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from datetime import timedelta
 import logging
+import time
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -21,6 +22,8 @@ POST_WRITE_POLL_SECONDS = 20
 # Initial attempt + 2 retries before giving up / falling back to last data
 UPDATE_ATTEMPTS = 3
 UPDATE_RETRY_DELAYS = (2.0, 4.0)
+# Live data is GET estado only; config / counters / schedules refresh slower.
+AUX_REFRESH_SECONDS = 900
 
 
 def get_scan_interval(entry: ConfigEntry) -> int:
@@ -29,7 +32,7 @@ def get_scan_interval(entry: ConfigEntry) -> int:
 
 
 class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
-    """Poll estado / config / contadores for one boiler."""
+    """Poll estado every cycle; refresh aux payloads on a longer interval."""
 
     def __init__(
         self,
@@ -45,6 +48,8 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.alias = alias or boiler_id
         self.entry = entry
         self.schedule_sync = schedule_sync
+        self._last_aux_fetch: float = 0.0
+        self._force_aux = True
         super().__init__(
             hass,
             _LOGGER,
@@ -56,6 +61,10 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Apply a new poll interval (from options)."""
         self.update_interval = timedelta(seconds=seconds)
         self.async_update_listeners()
+
+    def request_aux_refresh(self) -> None:
+        """Force config/contadores/configCaldera on the next poll."""
+        self._force_aux = True
 
     async def _async_update_data(self) -> dict[str, Any]:
         last_err: Exception | None = None
@@ -91,18 +100,8 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def _fetch_all(self) -> dict[str, Any]:
         try:
+            # Fast path: one GET per poll (live estado).
             estado = await self.api.async_get_estado(self.boiler_id)
-            config = await self.api.async_get_config(self.boiler_id)
-            try:
-                contadores = await self.api.async_get_contadores(self.boiler_id)
-            except IConnectApiError:
-                contadores = (self.data or {}).get("contadores") or {}
-            try:
-                config_caldera = await self.api.async_get_config_caldera(
-                    self.boiler_id
-                )
-            except IConnectApiError:
-                config_caldera = (self.data or {}).get("config_caldera") or {}
         except IConnectAuthError as err:
             raise UpdateFailed(f"Auth error: {err}") from err
         except IConnectApiError as err:
@@ -110,6 +109,24 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         if not estado:
             raise UpdateFailed("Empty estado response")
+
+        prev = self.data or {}
+        config = prev.get("config") or {}
+        contadores = prev.get("contadores") or {}
+        config_caldera = prev.get("config_caldera") or {}
+
+        now = time.monotonic()
+        need_aux = (
+            self._force_aux
+            or not config
+            or (now - self._last_aux_fetch) >= AUX_REFRESH_SECONDS
+        )
+        if need_aux:
+            config, contadores, config_caldera = await self._fetch_aux(
+                config, contadores, config_caldera
+            )
+            self._last_aux_fetch = now
+            self._force_aux = False
 
         data = {
             "estado": estado or {},
@@ -128,8 +145,41 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         return data
 
-    async def async_refresh_after_write(self) -> None:
+    async def _fetch_aux(
+        self,
+        config: dict[str, Any],
+        contadores: dict[str, Any],
+        config_caldera: dict[str, Any],
+    ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+        """Fetch slowly-changing payloads (parallel)."""
+
+        async def _config() -> dict[str, Any]:
+            try:
+                return await self.api.async_get_config(self.boiler_id) or config
+            except IConnectApiError:
+                return config
+
+        async def _contadores() -> dict[str, Any]:
+            try:
+                return await self.api.async_get_contadores(self.boiler_id) or contadores
+            except IConnectApiError:
+                return contadores
+
+        async def _caldera() -> dict[str, Any]:
+            try:
+                return (
+                    await self.api.async_get_config_caldera(self.boiler_id)
+                    or config_caldera
+                )
+            except IConnectApiError:
+                return config_caldera
+
+        return await asyncio.gather(_config(), _contadores(), _caldera())
+
+    async def async_refresh_after_write(self, *, refresh_aux: bool = False) -> None:
         """Pull fresh data right after a command and wait for boiler ack."""
+        if refresh_aux:
+            self.request_aux_refresh()
         old_ts = (self.data.get("estado") or {}).get("unixtime") if self.data else None
         await self.async_request_refresh()
         for _ in range(POST_WRITE_POLL_SECONDS):
