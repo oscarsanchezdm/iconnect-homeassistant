@@ -17,7 +17,7 @@
       },
       "model": {
         "title": "Model",
-        "description": "Per traduir els codis d'alarma (E-xx).",
+        "description": "Per traduir els codis d'alarma (E-xx). BioClass iC DX afegeix títol i descripció; «Cap» deixa només el codi numèric.",
         "data": {
           "boiler_model": "Model"
         }

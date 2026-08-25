@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import timedelta
+from datetime import datetime, timedelta
 import logging
 import time
 from typing import Any
@@ -24,6 +24,10 @@ POST_WRITE_POLL_SECONDS = 20
 # Initial attempt + 2 retries before giving up / falling back to last data
 UPDATE_ATTEMPTS = 3
 UPDATE_RETRY_DELAYS = (2.0, 4.0)
+# After this many failed poll cycles, raise UpdateFailed → entities unavailable.
+MAX_STALE_POLLS = 3
+# Absolute cap even if poll interval is very long.
+STALE_MAX_AGE = timedelta(minutes=30)
 # Live data is GET estado only; config / counters / schedules / energy refresh slower.
 AUX_REFRESH_SECONDS = 900
 
@@ -52,6 +56,8 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.schedule_sync = schedule_sync
         self._last_aux_fetch: float = 0.0
         self._force_aux = True
+        self._failed_polls = 0
+        self._last_success_at: datetime | None = None
         super().__init__(
             hass,
             _LOGGER,
@@ -68,14 +74,56 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Force config/contadores/configCaldera/energy on the next poll."""
         self._force_aux = True
 
+    def _persist_tokens(self) -> None:
+        """Save refreshed tokens to the config entry (survives restarts)."""
+        entry = self.entry
+        api = self.api
+        if (
+            api.access_token == entry.data.get("access_token")
+            and api.refresh_token == entry.data.get("refresh_token")
+        ):
+            return
+        self.hass.config_entries.async_update_entry(
+            entry,
+            data={
+                **entry.data,
+                "access_token": api.access_token,
+                "refresh_token": api.refresh_token,
+            },
+        )
+        _LOGGER.debug("iConnect tokens desats a la config entry")
+
+    async def _async_recover_auth(self, err: Exception) -> bool:
+        """Force re-login after auth failures so polls recover without reload."""
+        auth_err = isinstance(err, IConnectAuthError) or (
+            isinstance(err, UpdateFailed) and "Auth error" in str(err)
+        )
+        if not auth_err:
+            return False
+        try:
+            await self.api.async_login()
+        except IConnectAuthError:
+            _LOGGER.error("iConnect re-login failed: %s", err)
+            return False
+        self._persist_tokens()
+        _LOGGER.info("iConnect sessió recuperada (re-login)")
+        return True
+
     async def _async_update_data(self) -> dict[str, Any]:
         last_err: Exception | None = None
         for attempt in range(UPDATE_ATTEMPTS):
             try:
-                return await self._fetch_all()
+                data = await self._fetch_all()
+                if self._failed_polls:
+                    _LOGGER.info(
+                        "iConnect poll recuperat després de %s cicles fallits",
+                        self._failed_polls,
+                    )
+                return data
             except (IConnectAuthError, IConnectApiError, UpdateFailed) as err:
                 last_err = err
                 if attempt < UPDATE_ATTEMPTS - 1:
+                    await self._async_recover_auth(err)
                     delay = UPDATE_RETRY_DELAYS[
                         min(attempt, len(UPDATE_RETRY_DELAYS) - 1)
                     ]
@@ -88,12 +136,29 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     )
                     await asyncio.sleep(delay)
 
-        # Keep last good data so entities stay available (avoids history spikes)
+        # Short outages: keep last values (avoids history spikes). Long outages: fail
+        # so HA marks entities unavailable instead of showing stale data forever.
         if self.data:
-            _LOGGER.error(
-                "iConnect poll failed after %s attempts (%s); "
-                "keeping last known values",
-                UPDATE_ATTEMPTS,
+            self._failed_polls += 1
+            stale_age = (
+                dt_util.utcnow() - self._last_success_at
+                if self._last_success_at
+                else STALE_MAX_AGE + timedelta(seconds=1)
+            )
+            if (
+                self._failed_polls >= MAX_STALE_POLLS
+                or stale_age > STALE_MAX_AGE
+            ):
+                raise UpdateFailed(
+                    f"iConnect sense dades des de fa {stale_age}. "
+                    f"Últim error: {last_err}"
+                ) from last_err
+            _LOGGER.warning(
+                "iConnect poll failed (%s/%s failed cycles, dades de fa %s): %s; "
+                "mantenint últims valors",
+                self._failed_polls,
+                MAX_STALE_POLLS,
+                stale_age,
                 last_err,
             )
             return self.data
@@ -101,6 +166,7 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         raise UpdateFailed(f"iConnect poll failed: {last_err}") from last_err
 
     async def _fetch_all(self) -> dict[str, Any]:
+        await self.api.async_ensure_auth()
         try:
             # Fast path: one GET per poll (live estado).
             estado = await self.api.async_get_estado(self.boiler_id)
@@ -111,6 +177,8 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         if not estado:
             raise UpdateFailed("Empty estado response")
+
+        self._persist_tokens()
 
         prev = self.data or {}
         config = prev.get("config") or {}
@@ -145,6 +213,8 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             except Exception:  # noqa: BLE001 — never fail poll because of schedule sync
                 _LOGGER.exception("iConnect schedule sync failed")
 
+        self._failed_polls = 0
+        self._last_success_at = dt_util.utcnow()
         return data
 
     async def _fetch_aux(
@@ -203,11 +273,7 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return {"today": today_totals, "yesterday": yesterday_totals}
 
     async def async_refresh_after_write(self, *, refresh_aux: bool = False) -> None:
-        """Pull fresh data right after a command and wait for boiler ack.
-
-        unixtime can bump before ACS flags (modomanualacs / m_ecodx) settle, so
-        we keep polling briefly after the first ack.
-        """
+        """Pull fresh data after a command (bounded polling, no write spam)."""
         if refresh_aux:
             self.request_aux_refresh()
         old_ts = (self.data.get("estado") or {}).get("unixtime") if self.data else None
@@ -223,10 +289,10 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         new_ts,
                     )
                     saw_ack = True
-                    # Extra settle polls — ACS mode flags often lag the unixtime bump.
-                    for _settle in range(3):
-                        await asyncio.sleep(2)
-                        await self.async_request_refresh()
+                    # One settle poll — ACS flags can lag unixtime slightly.
+                    await asyncio.sleep(2)
+                    await self.async_request_refresh()
+                    self._persist_tokens()
                     return
             await asyncio.sleep(1)
             await self.async_request_refresh()
@@ -234,3 +300,4 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "iConnect post-write poll finished without unixtime change (was %s)",
             old_ts,
         )
+        self._persist_tokens()

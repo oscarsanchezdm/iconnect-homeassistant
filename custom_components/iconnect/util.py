@@ -7,7 +7,15 @@ from typing import Any
 from homeassistant.exceptions import HomeAssistantError
 
 from .api import IConnectApiError
-from .const import FLOW_SETPOINT_MAX, FLOW_SETPOINT_MIN, FLOW_SETPOINT_STEP
+from .const import (
+    FLOW_SETPOINT_MAX,
+    FLOW_SETPOINT_MIN,
+    FLOW_SETPOINT_STEP,
+    MODE_HEATING_ONLY,
+    MODE_OFF,
+    MODE_SUMMER,
+    MODE_WINTER,
+)
 
 # Brief pause after setModoPrograma before setTempManual (app does the same).
 LEAVE_PROGRAM_DELAY = 0.8
@@ -24,6 +32,11 @@ def boiler_mode(estado: dict[str, Any] | None) -> int | None:
         return int((estado or {}).get("modofunccaldera"))
     except (TypeError, ValueError):
         return None
+
+
+def acs_circuit_on(estado: dict[str, Any] | None) -> bool:
+    """ACS enabled (summer/winter), not heating-only / off."""
+    return boiler_mode(estado) in (MODE_SUMMER, MODE_WINTER)
 
 
 def round_flow_setpoint(value: float) -> float:

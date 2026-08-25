@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import logging
+import time
 from typing import Any
 
 import aiohttp
@@ -17,7 +19,25 @@ _LOGGER = logging.getLogger(__name__)
 # device busy, or two commands overlap. Retry with backoff.
 _BOILER_BUSY_STATUS = 554
 _WRITE_RETRIES = 4
-_WRITE_RETRY_DELAYS = (1.5, 3.0, 5.0, 8.0)
+_WRITE_RETRY_DELAYS = (2.0, 4.0, 6.0, 10.0)
+# Minimum gap between writes — boiler often returns 554 if frames overlap.
+_WRITE_COOLDOWN = 1.0
+# Refresh access token this many seconds before JWT exp (access ≈ 24 h).
+_TOKEN_REFRESH_MARGIN = 3600
+
+
+def _jwt_exp_unix(token: str | None) -> int | None:
+    """Return JWT exp claim without verifying signature."""
+    if not token:
+        return None
+    try:
+        payload = token.split(".")[1]
+        padded = payload + "=" * (-len(payload) % 4)
+        data = json.loads(base64.urlsafe_b64decode(padded))
+        exp = data.get("exp")
+        return int(exp) if exp is not None else None
+    except (IndexError, TypeError, ValueError, json.JSONDecodeError):
+        return None
 
 
 class IConnectAuthError(Exception):
@@ -57,6 +77,7 @@ class IConnectApi:
         self._refresh_token = refresh_token
         self._lang = lang
         self._write_lock = asyncio.Lock()
+        self._last_write_at: float = 0.0
 
     @property
     def access_token(self) -> str | None:
@@ -85,8 +106,24 @@ class IConnectApi:
             raise IConnectAuthError("Login response missing token")
         self._access_token = data["token"]
         self._refresh_token = data.get("refreshToken")
-        _LOGGER.debug("iConnect login OK for %s", self._username)
+        _LOGGER.info("iConnect login OK for %s", self._username)
         return data
+
+    async def async_ensure_auth(self) -> None:
+        """Login or refresh before the access token expires (~24 h)."""
+        if not self._access_token:
+            await self.async_login()
+            return
+        exp = _jwt_exp_unix(self._access_token)
+        if exp is None:
+            return
+        if time.time() < exp - _TOKEN_REFRESH_MARGIN:
+            return
+        _LOGGER.info("iConnect access token caduca aviat — refrescant")
+        if await self.async_refresh():
+            return
+        _LOGGER.info("iConnect refresh fallit — tornant a login")
+        await self.async_login()
 
     async def async_refresh(self) -> bool:
         """Refresh access token. Returns False if refresh fails."""
@@ -107,6 +144,7 @@ class IConnectApi:
         self._access_token = data["token"]
         if data.get("refreshToken"):
             self._refresh_token = data["refreshToken"]
+        _LOGGER.info("iConnect token refresh OK")
         return True
 
     async def async_list_boilers(self) -> list[dict[str, Any]]:
@@ -216,10 +254,15 @@ class IConnectApi:
     ) -> Any:
         """Serialize writes and retry on HTTP 554 (boiler busy / rejected)."""
         async with self._write_lock:
+            since = time.monotonic() - self._last_write_at
+            if since < _WRITE_COOLDOWN:
+                await asyncio.sleep(_WRITE_COOLDOWN - since)
             last_err: IConnectApiError | None = None
             for attempt in range(_WRITE_RETRIES):
                 try:
-                    return await self._request(method, path, json_body=json_body)
+                    result = await self._request(method, path, json_body=json_body)
+                    self._last_write_at = time.monotonic()
+                    return result
                 except IConnectApiError as err:
                     last_err = err
                     if not err.boiler_busy or attempt >= _WRITE_RETRIES - 1:
