@@ -30,12 +30,15 @@ from .const import CONF_BOILER_MODEL, DOMAIN
 from .coordinator import IConnectCoordinator
 from .device_info import iconnect_device_info
 
-# graficoCons buckets → (coordinator energy key, field)
+# (unique_id key / computed, translation_key, energy bucket, field)
+_ENERGY_SPECS: tuple[tuple[str, str, str, str], ...] = (
+    ("energy_today", "energy_today", "today", "total_kwh"),
+    ("energy_today_acs", "energy_today_acs", "today", "acs_kwh"),
+    ("energy_today_heating", "energy_today_heating", "today", "heating_kwh"),
+    ("energy_yesterday", "energy_yesterday", "yesterday", "total_kwh"),
+)
 _ENERGY_SENSORS: dict[str, tuple[str, str]] = {
-    "energy_today": ("today", "total_kwh"),
-    "energy_yesterday": ("yesterday", "total_kwh"),
-    "energy_today_acs": ("today", "acs_kwh"),
-    "energy_today_heating": ("today", "heating_kwh"),
+    key: (bucket, field) for key, _tr, bucket, field in _ENERGY_SPECS
 }
 
 
@@ -122,45 +125,17 @@ SENSORS: tuple[IConnectSensorDescription, ...] = (
         source="contadores",
         value_fn=lambda d: _num(d.get("contquemador")),
     ),
-    IConnectSensorDescription(
-        key="energy_today",
-        translation_key="energy_today",
-        device_class=SensorDeviceClass.ENERGY,
-        state_class=SensorStateClass.TOTAL,
-        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-        suggested_display_precision=2,
-        source="energy",
-        computed="energy_today",
-    ),
-    IConnectSensorDescription(
-        key="energy_today_acs",
-        translation_key="energy_today_acs",
-        device_class=SensorDeviceClass.ENERGY,
-        state_class=SensorStateClass.TOTAL,
-        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-        suggested_display_precision=2,
-        source="energy",
-        computed="energy_today_acs",
-    ),
-    IConnectSensorDescription(
-        key="energy_today_heating",
-        translation_key="energy_today_heating",
-        device_class=SensorDeviceClass.ENERGY,
-        state_class=SensorStateClass.TOTAL,
-        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-        suggested_display_precision=2,
-        source="energy",
-        computed="energy_today_heating",
-    ),
-    IConnectSensorDescription(
-        key="energy_yesterday",
-        translation_key="energy_yesterday",
-        device_class=SensorDeviceClass.ENERGY,
-        state_class=SensorStateClass.TOTAL,
-        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-        suggested_display_precision=2,
-        source="energy",
-        computed="energy_yesterday",
+    *(
+        IConnectSensorDescription(
+            key=key,
+            translation_key=translation_key,
+            device_class=SensorDeviceClass.ENERGY,
+            state_class=SensorStateClass.TOTAL,
+            native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+            suggested_display_precision=2,
+            computed=key,
+        )
+        for key, translation_key, _bucket, _field in _ENERGY_SPECS
     ),
 )
 
