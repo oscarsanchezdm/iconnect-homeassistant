@@ -60,16 +60,48 @@
         }
       },
       "heating_cd": {
-        "name": "Calefacció"
+        "name": "Calefacció",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "home": "Programa",
+              "comfort": "Manual"
+            }
+          }
+        }
       },
       "heating_cm1": {
-        "name": "Calefacció mescla 1"
+        "name": "Calefacció mescla 1",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "home": "Programa",
+              "comfort": "Manual"
+            }
+          }
+        }
       },
       "heating_cm2": {
-        "name": "Calefacció mescla 2"
+        "name": "Calefacció mescla 2",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "home": "Programa",
+              "comfort": "Manual"
+            }
+          }
+        }
       },
       "heating_named": {
-        "name": "Calefacció ({name})"
+        "name": "Calefacció ({name})",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "home": "Programa",
+              "comfort": "Manual"
+            }
+          }
+        }
       }
     },
     "number": {

@@ -177,20 +177,31 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return await asyncio.gather(_config(), _contadores(), _caldera())
 
     async def async_refresh_after_write(self, *, refresh_aux: bool = False) -> None:
-        """Pull fresh data right after a command and wait for boiler ack."""
+        """Pull fresh data right after a command and wait for boiler ack.
+
+        unixtime can bump before ACS flags (modomanualacs / m_ecodx) settle, so
+        we keep polling briefly after the first ack.
+        """
         if refresh_aux:
             self.request_aux_refresh()
         old_ts = (self.data.get("estado") or {}).get("unixtime") if self.data else None
         await self.async_request_refresh()
+        saw_ack = False
         for _ in range(POST_WRITE_POLL_SECONDS):
             new_ts = (self.data.get("estado") or {}).get("unixtime")
             if new_ts and old_ts and new_ts > old_ts:
-                _LOGGER.debug(
-                    "iConnect estado updated after write (unixtime %s -> %s)",
-                    old_ts,
-                    new_ts,
-                )
-                return
+                if not saw_ack:
+                    _LOGGER.debug(
+                        "iConnect estado updated after write (unixtime %s -> %s)",
+                        old_ts,
+                        new_ts,
+                    )
+                    saw_ack = True
+                    # Extra settle polls — ACS mode flags often lag the unixtime bump.
+                    for _settle in range(3):
+                        await asyncio.sleep(2)
+                        await self.async_request_refresh()
+                    return
             await asyncio.sleep(1)
             await self.async_request_refresh()
         _LOGGER.debug(

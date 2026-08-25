@@ -25,6 +25,8 @@ Opcionalment pots canviar l’interval d’actualització a les opcions de la in
 
 Cada cicle de polling fa **un GET** d’estat en viu; configuració, comptadors i horaris es refresquen menys sovint.
 
+Els *Schedule helpers* es sincronitzen amb Domusa: un canvi a HA es puja a l’app de seguida (debounce); un canvi a l’app es baixa quan es refresquen els horaris. També pots forçar-ho amb `iconnect.push_schedules` / `iconnect.pull_schedules`.
+
 Les entitats concretes depenen del model i de la configuració de la caldera.
 
 ## Alarmes
