@@ -25,6 +25,7 @@ PLATFORMS: list[Platform] = [
     Platform.SENSOR,
     Platform.BINARY_SENSOR,
     Platform.SELECT,
+    Platform.BUTTON,
 ]
 
 SERVICE_PULL_SCHEDULES = "pull_schedules"
