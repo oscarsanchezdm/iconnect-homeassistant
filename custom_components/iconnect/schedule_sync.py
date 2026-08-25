@@ -7,7 +7,8 @@ import logging
 from datetime import time
 from typing import Any
 
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.const import EVENT_STATE_CHANGED
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.entity_component import DATA_INSTANCES
@@ -24,6 +25,9 @@ from .schedule_format import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+# Debounce HA Schedule UI edits before pushing to Domusa.
+_HA_EDIT_DEBOUNCE_SECONDS = 2.0
 
 
 class _WsCapture:
@@ -152,6 +156,9 @@ class IConnectScheduleSync:
         self._last_acs_fp: str | None = None
         self._last_heat_fp: str | None = None
         self._syncing = False
+        self._last_config_caldera: dict[str, Any] = {}
+        self._unsub_state: Any = None
+        self._ha_edit_task: asyncio.Task[None] | None = None
 
     @property
     def _acs_name(self) -> str:
@@ -174,10 +181,108 @@ class IConnectScheduleSync:
         self.heat_schedule_id = await self._async_ensure_helper(
             self.heat_schedule_id, self._heat_name
         )
+        self._async_hook_schedule_config_updates()
+        self._async_start_ha_listener()
         return {
             CONF_SCHEDULE_ACS_ID: self.acs_schedule_id,
             CONF_SCHEDULE_HEAT_ID: self.heat_schedule_id,
         }
+
+    def async_unload(self) -> None:
+        """Remove Schedule listeners."""
+        if self._ha_edit_task and not self._ha_edit_task.done():
+            self._ha_edit_task.cancel()
+        self._ha_edit_task = None
+        if self._unsub_state is not None:
+            self._unsub_state()
+            self._unsub_state = None
+
+    def _schedule_entity_ids(self) -> set[str]:
+        ids: set[str] = set()
+        for schedule_id in (self.acs_schedule_id, self.heat_schedule_id):
+            if not schedule_id:
+                continue
+            entity = self._find_schedule_entity(schedule_id)
+            if entity is not None:
+                ids.add(entity.entity_id)
+            else:
+                ids.add(f"schedule.{schedule_id}")
+        return ids
+
+    def _async_hook_schedule_config_updates(self) -> None:
+        """Detect Schedule UI edits even when on/off and next_event stay the same.
+
+        HA Schedule only exposes next_event in state attributes, so removing a
+        block often does not fire state_changed — but async_update_config always
+        runs. Adding a block usually changes next_event, which is why push
+        appeared to work only for additions.
+        """
+        for schedule_id in (self.acs_schedule_id, self.heat_schedule_id):
+            if not schedule_id:
+                continue
+            entity = self._find_schedule_entity(schedule_id)
+            if entity is None or getattr(entity, "_iconnect_push_hooked", False):
+                continue
+            original = entity.async_update_config
+
+            async def _wrapped(
+                config: dict[str, Any],
+                *,
+                _orig: Any = original,
+            ) -> None:
+                await _orig(config)
+                self._async_schedule_push_from_ha_edit()
+
+            entity.async_update_config = _wrapped  # type: ignore[method-assign]
+            entity._iconnect_push_hooked = True  # type: ignore[attr-defined]
+
+    def _async_schedule_push_from_ha_edit(self) -> None:
+        """Debounce a Domusa push after a local Schedule helper edit."""
+        if self._syncing:
+            return
+        if self._ha_edit_task and not self._ha_edit_task.done():
+            self._ha_edit_task.cancel()
+        self._ha_edit_task = self.hass.async_create_task(
+            self._async_push_after_ha_edit()
+        )
+
+    def _async_start_ha_listener(self) -> None:
+        """Backup: state_changed when next_event / on-off does change."""
+        if self._unsub_state is not None:
+            return
+        watched = self._schedule_entity_ids()
+
+        @callback
+        def _on_state_changed(event: Event) -> None:
+            entity_id = event.data.get("entity_id")
+            if entity_id not in watched:
+                # Entity id may appear after first create; refresh watch set lazily.
+                watched.update(self._schedule_entity_ids())
+                if entity_id not in watched:
+                    return
+                self._async_hook_schedule_config_updates()
+            self._async_schedule_push_from_ha_edit()
+
+        self._unsub_state = self.hass.bus.async_listen(
+            EVENT_STATE_CHANGED, _on_state_changed
+        )
+
+    async def _async_push_after_ha_edit(self) -> None:
+        try:
+            await asyncio.sleep(_HA_EDIT_DEBOUNCE_SECONDS)
+        except asyncio.CancelledError:
+            return
+        if self._syncing:
+            return
+        caldera = self._last_config_caldera
+        if not caldera:
+            try:
+                caldera = await self.api.async_get_config_caldera(self.boiler_id) or {}
+            except IConnectApiError as err:
+                _LOGGER.warning("Could not load configCaldera to push schedules: %s", err)
+                return
+            self._last_config_caldera = caldera
+        await self.async_sync_from_coordinator(caldera)
 
     def async_attach_to_boiler_device(self) -> None:
         """Link Schedule helpers to the Domusa boiler device (still helpers)."""
@@ -206,6 +311,7 @@ class IConnectScheduleSync:
                 entry.entity_id,
                 device.name or self.boiler_id,
             )
+        self._async_hook_schedule_config_updates()
 
     def _registry_entry_for_schedule(self, schedule_id: str) -> Any | None:
         registry = er.async_get(self.hass)
@@ -310,12 +416,12 @@ class IConnectScheduleSync:
     async def _async_update_helper(
         self, schedule_id: str, name: str, week: dict[str, list[dict[str, str]]]
     ) -> None:
+        # Always send all 7 days (including []) so cleared days stay cleared.
+        payload = {"schedule_id": schedule_id, "name": name}
+        for day in HA_WEEKDAYS:
+            payload[day] = list(week.get(day) or [])
         try:
-            await _ws_call(
-                self.hass,
-                "schedule/update",
-                {"schedule_id": schedule_id, "name": name, **week},
-            )
+            await _ws_call(self.hass, "schedule/update", payload)
             return
         except HomeAssistantError as err:
             _LOGGER.debug("schedule/update via WS failed: %s — trying entity", err)
@@ -323,7 +429,8 @@ class IConnectScheduleSync:
         entity = self._find_schedule_entity(schedule_id)
         if entity is None:
             raise HomeAssistantError(f"Schedule entity for {schedule_id} not found")
-        config = {"id": schedule_id, "name": name, **week}
+        config = {"id": schedule_id, "name": name, **payload}
+        config.pop("schedule_id", None)
         await entity.async_update_config(config)
 
     async def async_get_ha_week(self, schedule_id: str) -> dict[str, Any]:
@@ -347,12 +454,14 @@ class IConnectScheduleSync:
     async def async_sync_from_coordinator(
         self, config_caldera: dict[str, Any]
     ) -> None:
-        """Pull/push after a successful Domusa poll."""
+        """Pull/push after a Domusa poll or an HA Schedule edit."""
         if self._syncing or not self.acs_schedule_id or not self.heat_schedule_id:
             return
         self._syncing = True
         try:
-            await self._async_sync(config_caldera)
+            if config_caldera:
+                self._last_config_caldera = config_caldera
+            await self._async_sync(self._last_config_caldera or config_caldera or {})
         finally:
             self._syncing = False
 
@@ -370,9 +479,8 @@ class IConnectScheduleSync:
         fp_ha_acs = schedule_fingerprint(ha_acs)
         fp_ha_heat = schedule_fingerprint(ha_heat)
 
-        if self._last_acs_fp is None or (
-            fp_domusa_acs != self._last_acs_fp and fp_domusa_acs != fp_ha_acs
-        ):
+        # First run: seed helpers from Domusa.
+        if self._last_acs_fp is None:
             await self._pull_one(
                 self.acs_schedule_id,
                 self._acs_name,
@@ -380,12 +488,23 @@ class IConnectScheduleSync:
                 fp_domusa_acs,
                 "acs",
             )
-        elif fp_ha_acs != self._last_acs_fp and fp_ha_acs != fp_domusa_acs:
-            await self._push_one("ACS", ha_acs, fp_ha_acs, "acs")
+        # HA edited since last sync → push (do not overwrite local edits).
+        elif fp_ha_acs != self._last_acs_fp:
+            if fp_ha_acs != fp_domusa_acs:
+                await self._push_one("ACS", ha_acs, fp_ha_acs, "acs")
+            else:
+                self._last_acs_fp = fp_ha_acs
+        # Domusa edited (app) → pull into HA.
+        elif fp_domusa_acs != self._last_acs_fp:
+            await self._pull_one(
+                self.acs_schedule_id,
+                self._acs_name,
+                ha_acs_from_domusa,
+                fp_domusa_acs,
+                "acs",
+            )
 
-        if self._last_heat_fp is None or (
-            fp_domusa_heat != self._last_heat_fp and fp_domusa_heat != fp_ha_heat
-        ):
+        if self._last_heat_fp is None:
             await self._pull_one(
                 self.heat_schedule_id,
                 self._heat_name,
@@ -393,8 +512,19 @@ class IConnectScheduleSync:
                 fp_domusa_heat,
                 "heat",
             )
-        elif fp_ha_heat != self._last_heat_fp and fp_ha_heat != fp_domusa_heat:
-            await self._push_one(heat_type, ha_heat, fp_ha_heat, "heat")
+        elif fp_ha_heat != self._last_heat_fp:
+            if fp_ha_heat != fp_domusa_heat:
+                await self._push_one(heat_type, ha_heat, fp_ha_heat, "heat")
+            else:
+                self._last_heat_fp = fp_ha_heat
+        elif fp_domusa_heat != self._last_heat_fp:
+            await self._pull_one(
+                self.heat_schedule_id,
+                self._heat_name,
+                ha_heat_from_domusa,
+                fp_domusa_heat,
+                "heat",
+            )
 
     async def _pull_one(
         self,
@@ -426,6 +556,10 @@ class IConnectScheduleSync:
         except IConnectApiError as err:
             _LOGGER.warning("Could not push %s schedule to Domusa: %s", which, err)
             return
+        # Keep cached Domusa programs aligned so the next poll does not pull
+        # a stale copy and wipe the HA edit we just pushed.
+        programs = self._last_config_caldera.setdefault("programaciones", {})
+        programs[program_type] = domusa_week
         if which == "acs":
             self._last_acs_fp = fingerprint
         else:
