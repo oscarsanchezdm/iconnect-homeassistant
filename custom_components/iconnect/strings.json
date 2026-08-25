@@ -48,11 +48,14 @@
     "climate": {
       "acs": {
         "name": "ACS",
+        "state": {
+          "off": "Apagat",
+          "heat": "Plus",
+          "auto": "Eco"
+        },
         "state_attributes": {
           "preset_mode": {
             "state": {
-              "eco": "Eco",
-              "boost": "Plus",
               "home": "Programa",
               "comfort": "Manual"
             }
@@ -61,6 +64,11 @@
       },
       "heating_cd": {
         "name": "Calefacció",
+        "state": {
+          "off": "Apagat",
+          "heat": "Confort",
+          "auto": "Reduït"
+        },
         "state_attributes": {
           "preset_mode": {
             "state": {
@@ -72,6 +80,11 @@
       },
       "heating_cm1": {
         "name": "Calefacció mescla 1",
+        "state": {
+          "off": "Apagat",
+          "heat": "Confort",
+          "auto": "Reduït"
+        },
         "state_attributes": {
           "preset_mode": {
             "state": {
@@ -83,6 +96,11 @@
       },
       "heating_cm2": {
         "name": "Calefacció mescla 2",
+        "state": {
+          "off": "Apagat",
+          "heat": "Confort",
+          "auto": "Reduït"
+        },
         "state_attributes": {
           "preset_mode": {
             "state": {
@@ -94,6 +112,11 @@
       },
       "heating_named": {
         "name": "Calefacció ({name})",
+        "state": {
+          "off": "Apagat",
+          "heat": "Confort",
+          "auto": "Reduït"
+        },
         "state_attributes": {
           "preset_mode": {
             "state": {
@@ -150,6 +173,18 @@
       },
       "burner_hours": {
         "name": "Hores cremador"
+      },
+      "energy_today": {
+        "name": "Energia avui"
+      },
+      "energy_today_acs": {
+        "name": "Energia avui ACS"
+      },
+      "energy_today_heating": {
+        "name": "Energia avui calefacció"
+      },
+      "energy_yesterday": {
+        "name": "Energia ahir"
       }
     },
     "binary_sensor": {

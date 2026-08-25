@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date, datetime, time as dt_time
 from typing import Any, Callable
 
 from homeassistant.components.sensor import (
@@ -14,6 +15,7 @@ from homeassistant.components.sensor import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     PERCENTAGE,
+    UnitOfEnergy,
     UnitOfPressure,
     UnitOfTemperature,
     UnitOfMass,
@@ -21,11 +23,20 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
 from .alarm_codes import alarm_extra_attributes, lookup_alarm
 from .const import CONF_BOILER_MODEL, DOMAIN
 from .coordinator import IConnectCoordinator
 from .device_info import iconnect_device_info
+
+# graficoCons buckets → (coordinator energy key, field)
+_ENERGY_SENSORS: dict[str, tuple[str, str]] = {
+    "energy_today": ("today", "total_kwh"),
+    "energy_yesterday": ("yesterday", "total_kwh"),
+    "energy_today_acs": ("today", "acs_kwh"),
+    "energy_today_heating": ("today", "heating_kwh"),
+}
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -111,6 +122,46 @@ SENSORS: tuple[IConnectSensorDescription, ...] = (
         source="contadores",
         value_fn=lambda d: _num(d.get("contquemador")),
     ),
+    IConnectSensorDescription(
+        key="energy_today",
+        translation_key="energy_today",
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=2,
+        source="energy",
+        computed="energy_today",
+    ),
+    IConnectSensorDescription(
+        key="energy_today_acs",
+        translation_key="energy_today_acs",
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=2,
+        source="energy",
+        computed="energy_today_acs",
+    ),
+    IConnectSensorDescription(
+        key="energy_today_heating",
+        translation_key="energy_today_heating",
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=2,
+        source="energy",
+        computed="energy_today_heating",
+    ),
+    IConnectSensorDescription(
+        key="energy_yesterday",
+        translation_key="energy_yesterday",
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=2,
+        source="energy",
+        computed="energy_yesterday",
+    ),
 )
 
 
@@ -166,6 +217,8 @@ class IConnectSensor(CoordinatorEntity[IConnectCoordinator], SensorEntity):
                 self.coordinator.data.get("estado") or {},
                 self.coordinator.data.get("config") or {},
             )
+        if desc.computed in _ENERGY_SENSORS:
+            return self._energy_value(desc.computed)
         data = self.coordinator.data.get(desc.source) or {}
         raw = desc.value_fn(data) if desc.value_fn else None
         if desc.alarm_field:
@@ -174,6 +227,38 @@ class IConnectSensor(CoordinatorEntity[IConnectCoordinator], SensorEntity):
                 return None
             return info["display"]
         return raw
+
+    def _energy_bucket(self, computed: str) -> dict[str, Any]:
+        bucket, _field = _ENERGY_SENSORS[computed]
+        return (self.coordinator.data.get("energy") or {}).get(bucket) or {}
+
+    def _energy_value(self, computed: str) -> float | None:
+        _bucket, field = _ENERGY_SENSORS[computed]
+        return _num(self._energy_bucket(computed).get(field))
+
+    @property
+    def available(self) -> bool:
+        desc: IConnectSensorDescription = self.entity_description  # type: ignore[assignment]
+        if desc.computed in _ENERGY_SENSORS:
+            return self.coordinator.last_update_success and self._energy_value(
+                desc.computed
+            ) is not None
+        return super().available
+
+    @property
+    def last_reset(self) -> datetime | None:
+        desc: IConnectSensorDescription = self.entity_description  # type: ignore[assignment]
+        if desc.computed not in _ENERGY_SENSORS:
+            return None
+        day_iso = self._energy_bucket(desc.computed).get("date")
+        if not day_iso:
+            return None
+        try:
+            day = date.fromisoformat(str(day_iso))
+        except ValueError:
+            return None
+        tz = dt_util.DEFAULT_TIME_ZONE
+        return datetime.combine(day, dt_time.min, tzinfo=tz)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
@@ -185,6 +270,12 @@ class IConnectSensor(CoordinatorEntity[IConnectCoordinator], SensorEntity):
                 "kg_since_empty": _num(estado.get("contadorkgpelletsconsumido")),
                 "threshold_kg": _num(config.get("e_ceni")),
             }
+        if desc.computed in _ENERGY_SENSORS:
+            energy = self._energy_bucket(desc.computed)
+            attrs: dict[str, Any] = {}
+            if energy.get("date"):
+                attrs["date"] = energy["date"]
+            return attrs or None
         if not desc.alarm_field:
             return None
         estado = self.coordinator.data.get("estado") or {}

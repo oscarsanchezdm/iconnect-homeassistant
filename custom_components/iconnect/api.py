@@ -138,6 +138,26 @@ class IConnectApi:
     async def async_get_contadores(self, boiler_id: str) -> dict[str, Any]:
         return await self._request("GET", f"/v2/calderas/{boiler_id}/contadores")
 
+    async def async_get_grafico_cons(
+        self, boiler_id: str, period: str
+    ) -> list[dict[str, Any]]:
+        """Daily/monthly energy series (same as app graphs: 7d, 30d, 12m)."""
+        data = await self._request(
+            "GET", f"/v2/calderas/{boiler_id}/graficoCons/{period}"
+        )
+        return data if isinstance(data, list) else []
+
+    async def async_get_grafico_cons_dia(
+        self, boiler_id: str, *, ts_dia_utc: int, ts_dia_local: int
+    ) -> list[dict[str, Any]]:
+        """Hourly energy for one calendar day (app graficoConsDia)."""
+        data = await self._request(
+            "GET",
+            f"/v2/calderas/{boiler_id}/graficoConsDia"
+            f"?tsDiaUTC={ts_dia_utc}&tsDiaLocal={ts_dia_local}",
+        )
+        return data if isinstance(data, list) else []
+
     async def async_reset_contadores(
         self, boiler_id: str, fields: dict[str, Any]
     ) -> Any:
