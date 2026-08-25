@@ -3,20 +3,27 @@
     "climate": {
       "acs": {
         "default": "mdi:water-boiler",
+        "state": {
+          "off": "mdi:water-boiler-off",
+          "heat": "mdi:thermometer-plus",
+          "auto": "mdi:leaf"
+        },
         "state_attributes": {
           "preset_mode": {
-            "default": "mdi:water-thermometer",
             "state": {
-              "eco": "mdi:leaf",
-              "boost": "mdi:thermometer-plus",
               "home": "mdi:calendar-clock",
-              "comfort": "mdi:thermometer"
+              "comfort": "mdi:hand-back-right"
             }
           }
         }
       },
       "heating_cd": {
         "default": "mdi:radiator",
+        "state": {
+          "off": "mdi:radiator-off",
+          "heat": "mdi:sun-thermometer",
+          "auto": "mdi:thermometer-chevron-down"
+        },
         "state_attributes": {
           "preset_mode": {
             "state": {
@@ -28,6 +35,11 @@
       },
       "heating_cm1": {
         "default": "mdi:radiator",
+        "state": {
+          "off": "mdi:radiator-off",
+          "heat": "mdi:sun-thermometer",
+          "auto": "mdi:thermometer-chevron-down"
+        },
         "state_attributes": {
           "preset_mode": {
             "state": {
@@ -39,6 +51,11 @@
       },
       "heating_cm2": {
         "default": "mdi:radiator",
+        "state": {
+          "off": "mdi:radiator-off",
+          "heat": "mdi:sun-thermometer",
+          "auto": "mdi:thermometer-chevron-down"
+        },
         "state_attributes": {
           "preset_mode": {
             "state": {
@@ -50,6 +67,11 @@
       },
       "heating_named": {
         "default": "mdi:radiator",
+        "state": {
+          "off": "mdi:radiator-off",
+          "heat": "mdi:sun-thermometer",
+          "auto": "mdi:thermometer-chevron-down"
+        },
         "state_attributes": {
           "preset_mode": {
             "state": {
@@ -58,6 +80,23 @@
             }
           }
         }
+      }
+    },
+    "sensor": {
+      "energy_today": {
+        "default": "mdi:lightning-bolt"
+      },
+      "energy_today_acs": {
+        "default": "mdi:water-boiler"
+      },
+      "energy_today_heating": {
+        "default": "mdi:radiator"
+      },
+      "energy_yesterday": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "control_state": {
+        "default": "mdi:numeric"
       }
     }
   }
