@@ -9,6 +9,22 @@ from homeassistant.exceptions import HomeAssistantError
 from .api import IConnectApiError
 from .const import FLOW_SETPOINT_MAX, FLOW_SETPOINT_MIN, FLOW_SETPOINT_STEP
 
+# Brief pause after setModoPrograma before setTempManual (app does the same).
+LEAVE_PROGRAM_DELAY = 0.8
+
+
+def truthy(val: Any) -> bool:
+    """Domusa frames use bool / 0-1 / string flags interchangeably."""
+    return val in (True, 1, "1", "true")
+
+
+def boiler_mode(estado: dict[str, Any] | None) -> int | None:
+    """Parse modofunccaldera from an estado frame."""
+    try:
+        return int((estado or {}).get("modofunccaldera"))
+    except (TypeError, ValueError):
+        return None
+
 
 def round_flow_setpoint(value: float) -> float:
     """Clamp and round a flow setpoint to the Domusa 5 °C grid."""

@@ -19,6 +19,7 @@ from .alarm_codes import alarm_extra_attributes, normalize_alarm_code
 from .const import CONF_BOILER_MODEL, DOMAIN
 from .coordinator import IConnectCoordinator
 from .device_info import iconnect_device_info
+from .util import truthy
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -27,38 +28,34 @@ class IConnectBinaryDescription(BinarySensorEntityDescription):
     alarm_attrs: bool = False
 
 
-def _on(val: Any) -> bool:
-    return val in (True, 1, "1", "true")
-
-
 BINARY_SENSORS: tuple[IConnectBinaryDescription, ...] = (
     IConnectBinaryDescription(
         key="demandaquemador",
         translation_key="burner",
         device_class=BinarySensorDeviceClass.RUNNING,
-        value_fn=lambda d: _on(d.get("demandaquemador")),
+        value_fn=lambda d: truthy(d.get("demandaquemador")),
     ),
     IConnectBinaryDescription(
         key="calderaon",
         translation_key="boiler_on",
         device_class=BinarySensorDeviceClass.POWER,
-        value_fn=lambda d: _on(d.get("calderaon")),
+        value_fn=lambda d: truthy(d.get("calderaon")),
     ),
     IConnectBinaryDescription(
         key="demandaacs",
         translation_key="acs_demand",
-        value_fn=lambda d: _on(d.get("demandaacs")),
+        value_fn=lambda d: truthy(d.get("demandaacs")),
     ),
     IConnectBinaryDescription(
         key="demandacalefaccioncd",
         translation_key="heating_demand",
-        value_fn=lambda d: _on(d.get("demandacalefaccioncd")),
+        value_fn=lambda d: truthy(d.get("demandacalefaccioncd")),
     ),
     IConnectBinaryDescription(
         key="antihielo",
         translation_key="frost_protection",
         device_class=BinarySensorDeviceClass.COLD,
-        value_fn=lambda d: _on(d.get("antihielo")),
+        value_fn=lambda d: truthy(d.get("antihielo")),
     ),
     IConnectBinaryDescription(
         key="has_error",

@@ -14,7 +14,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .api import IConnectApi, IConnectApiError, IConnectAuthError
-from .const import CONF_BOILER_ID, CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL, DOMAIN
+from .const import CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL, DOMAIN
 from .energy import energy_for_day, local_day_timestamps, sum_energy_points
 from .schedule_sync import IConnectScheduleSync
 
@@ -137,8 +137,6 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "contadores": contadores or {},
             "config_caldera": config_caldera or {},
             "energy": energy or {},
-            CONF_BOILER_ID: self.boiler_id,
-            "alias": self.alias,
         }
 
         if self.schedule_sync and config_caldera:
@@ -158,26 +156,11 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any]]:
         """Fetch slowly-changing payloads (parallel)."""
 
-        async def _config() -> dict[str, Any]:
+        async def _safe(coro: Any, fallback: dict[str, Any]) -> dict[str, Any]:
             try:
-                return await self.api.async_get_config(self.boiler_id) or config
+                return await coro or fallback
             except IConnectApiError:
-                return config
-
-        async def _contadores() -> dict[str, Any]:
-            try:
-                return await self.api.async_get_contadores(self.boiler_id) or contadores
-            except IConnectApiError:
-                return contadores
-
-        async def _caldera() -> dict[str, Any]:
-            try:
-                return (
-                    await self.api.async_get_config_caldera(self.boiler_id)
-                    or config_caldera
-                )
-            except IConnectApiError:
-                return config_caldera
+                return fallback
 
         async def _energy() -> dict[str, Any]:
             try:
@@ -186,7 +169,12 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 _LOGGER.debug("Energy graph refresh skipped: %s", err)
                 return energy
 
-        return await asyncio.gather(_config(), _contadores(), _caldera(), _energy())
+        return await asyncio.gather(
+            _safe(self.api.async_get_config(self.boiler_id), config),
+            _safe(self.api.async_get_contadores(self.boiler_id), contadores),
+            _safe(self.api.async_get_config_caldera(self.boiler_id), config_caldera),
+            _energy(),
+        )
 
     async def _fetch_energy(self) -> dict[str, Any]:
         """Load today (hourly) + yesterday (from 7d) like the app consumption graphs."""
@@ -205,7 +193,6 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         today_totals["date"] = today.isoformat()
         yesterday_totals = energy_for_day(series_7d, yesterday)
         if yesterday_totals is None:
-            # Fallback: dedicated day endpoint (hourly → sum).
             y_utc, y_local = local_day_timestamps(yesterday)
             series_y = await self.api.async_get_grafico_cons_dia(
                 self.boiler_id, ts_dia_utc=y_utc, ts_dia_local=y_local
@@ -213,11 +200,7 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             yesterday_totals = sum_energy_points(series_y)
             yesterday_totals["date"] = yesterday.isoformat()
 
-        return {
-            "today": today_totals,
-            "yesterday": yesterday_totals,
-            "series_7d": series_7d,
-        }
+        return {"today": today_totals, "yesterday": yesterday_totals}
 
     async def async_refresh_after_write(self, *, refresh_aux: bool = False) -> None:
         """Pull fresh data right after a command and wait for boiler ack.

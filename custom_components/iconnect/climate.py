@@ -36,9 +36,12 @@ from .coordinator import IConnectCoordinator
 from .device_info import iconnect_device_info
 from .schedule_format import heating_program_type
 from .util import (
+    LEAVE_PROGRAM_DELAY,
     api_error,
+    boiler_mode,
     parse_flow_value,
     round_flow_setpoint,
+    truthy,
     valid_temp,
 )
 
@@ -46,10 +49,10 @@ from .util import (
 # translate labels in strings/translations (heat/auto → Eco/Plus or Confort/Reduït).
 _PRESET_PROGRAM = "home"
 _PRESET_MANUAL = "comfort"
+_HVAC_PROFILES = (HVACMode.OFF, HVACMode.HEAT, HVACMode.AUTO)
 
 _ZONE_FIELDS = {
     ZONE_CD: {
-        "enabled_config": "circuitomezclado1",
         "gestion_amb": "modogestiontempambcd",
         "current": "tempambientecd",
         "target": "tempambienteconsignacd",
@@ -103,7 +106,7 @@ def _zone_enabled(zone: str, config: dict[str, Any]) -> bool:
     """CD is always present on Bioclass IC; mixed circuits follow config flags."""
     if zone == ZONE_CD:
         return True
-    return config.get(_ZONE_FIELDS[zone]["enabled_config"]) in (True, 1, "1", "true")
+    return truthy(config.get(_ZONE_FIELDS[zone]["enabled_config"]))
 
 
 async def async_setup_entry(
@@ -147,18 +150,14 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
         self._optimistic_target: float | None = None
         self._optimistic_hvac: HVACMode | None = None
         self._optimistic_preset: str | None = None
-        # Remember Manual/Programa (+ last profile) while ACS circuit is off.
+        # Remember Manual/Programa while ACS circuit is off.
         self._saved_preset: str | None = None
-        self._saved_hvac: HVACMode | None = None
 
     def _estado(self) -> dict[str, Any]:
         return self.coordinator.data.get("estado") or {}
 
     def _config(self) -> dict[str, Any]:
         return self.coordinator.data.get("config") or {}
-
-    def _truthy(self, val: Any) -> bool:
-        return val in (True, 1, "1", "true")
 
     @property
     def _familia1(self) -> bool:
@@ -168,26 +167,13 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
         """Weekly schedule active (modomanualacs=0), even when ACS circuit is off."""
         return self._estado().get("modomanualacs") not in (True, 1, "1")
 
-    @property
-    def _in_program(self) -> bool:
-        if self._acs_circuit_disabled():
-            return False
-        return self._in_program_from_estado()
-
-    def _hvac_from_eco_level(self, level: int) -> HVACMode:
-        if level == 2:
-            return HVACMode.HEAT
-        if level == 1:
-            return HVACMode.AUTO
-        return HVACMode.OFF
-
     def _refresh_acs_memory(self) -> None:
-        """Snapshot preset/profile while ACS is (or was) active."""
-        if self._in_program_from_estado():
-            self._saved_preset = _PRESET_PROGRAM
-        else:
-            self._saved_preset = _PRESET_MANUAL
-            self._saved_hvac = self._hvac_from_eco_level(self._eco_plus_level())
+        """Snapshot Manual/Programa while ACS is (or was) active."""
+        self._saved_preset = (
+            _PRESET_PROGRAM
+            if self._in_program_from_estado()
+            else _PRESET_MANUAL
+        )
 
     def _remembered_preset(self) -> str:
         if self._saved_preset in (_PRESET_PROGRAM, _PRESET_MANUAL):
@@ -215,15 +201,9 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
     def current_temperature(self) -> float | None:
         return valid_temp(self._estado().get("temprealacs"), lo=5.0, hi=95.0)
 
-    def _boiler_mode(self) -> int | None:
-        try:
-            return int(self._estado().get("modofunccaldera"))
-        except (TypeError, ValueError):
-            return None
-
     def _acs_circuit_disabled(self) -> bool:
         """App treats ACS as unavailable when boiler is off or heating-only."""
-        return self._boiler_mode() in (MODE_OFF, MODE_HEATING_ONLY)
+        return boiler_mode(self._estado()) in (MODE_OFF, MODE_HEATING_ONLY)
 
     def _eco_plus_level(self) -> int:
         """0=off, 1=eco, 2=plus (modotermoacs / m_ecodx / m_plusdx)."""
@@ -232,25 +212,18 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
             return 2
         if e.get("m_ecodx") in (True, 1, "1"):
             return 1
-        # Fallback: modotermoacs holds 0/1/2 on some frames
         try:
             level = int(e.get("modotermoacs", 0))
         except (TypeError, ValueError):
             return 0
         return level if level in (0, 1, 2) else 0
 
-    def _flow_impuls(self) -> float | None:
-        return parse_flow_value(self._estado().get("tempconsignacd"))
-
     def _hvac_from_estado(self) -> HVACMode:
         if self._acs_circuit_disabled():
             return HVACMode.OFF
-        level = self._eco_plus_level()
-        if level == 2:
-            return HVACMode.HEAT  # Plus (orange)
-        if level == 1:
-            return HVACMode.AUTO  # Eco (green)
-        return HVACMode.OFF
+        return {2: HVACMode.HEAT, 1: HVACMode.AUTO}.get(
+            self._eco_plus_level(), HVACMode.OFF
+        )
 
     def _preset_from_estado(self) -> str | None:
         if self._acs_circuit_disabled():
@@ -261,8 +234,6 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
             else _PRESET_MANUAL
         )
         self._saved_preset = preset
-        if preset == _PRESET_MANUAL:
-            self._saved_hvac = self._hvac_from_estado()
         return preset
 
     def _clear_optimistic_if_synced(self) -> None:
@@ -290,7 +261,7 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
             return None
         if self._optimistic_target is not None:
             return self._optimistic_target
-        return self._flow_impuls()
+        return parse_flow_value(self._estado().get("tempconsignacd"))
 
     @property
     def hvac_mode(self) -> HVACMode:
@@ -306,8 +277,8 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
         current = self.current_temperature
         target = self.target_temperature
         e = self._estado()
-        demand = self._truthy(e.get("demandaacs"))
-        pump = self._truthy(e.get("bombaacs"))
+        demand = truthy(e.get("demandaacs"))
+        pump = truthy(e.get("bombaacs"))
 
         if (
             current is not None
@@ -340,8 +311,8 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
         return {
             "water_temperature": current,
             "flow_setpoint": target,
-            "demand": self._truthy(e.get("demandaacs")),
-            "pump": self._truthy(e.get("bombaacs")),
+            "demand": truthy(e.get("demandaacs")),
+            "pump": truthy(e.get("bombaacs")),
             "delta_to_target": delta,
             "familia": self._config().get("familia"),
             "eco_plus": self._eco_plus_level(),
@@ -349,7 +320,7 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
 
     async def _async_ensure_acs_circuit(self) -> None:
         """Re-enable ACS circuit if boiler mode left it disabled."""
-        modo = self._boiler_mode()
+        modo = boiler_mode(self._estado())
         if modo == MODE_OFF:
             await self.coordinator.api.async_set_operating_mode(
                 self.coordinator.boiler_id, MODE_SUMMER
@@ -367,14 +338,14 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
             ZONE_ACS,
             {"programacion": False, "modoSeleccion": "termostato2"},
         )
-        await asyncio.sleep(0.8)
+        await asyncio.sleep(LEAVE_PROGRAM_DELAY)
 
     async def _async_turn_acs_off(self) -> None:
         """Disable ACS without leaving the weekly program (modomanualacs unchanged)."""
         api = self.coordinator.api
         bid = self.coordinator.boiler_id
         if self._familia1:
-            modo = self._boiler_mode()
+            modo = boiler_mode(self._estado())
             if modo == MODE_WINTER:
                 await api.async_set_operating_mode(bid, MODE_HEATING_ONLY)
             elif modo == MODE_SUMMER:
@@ -434,7 +405,7 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
             self._optimistic_target = None
             raise api_error(err) from err
         await self.coordinator.async_refresh_after_write()
-        if self._flow_impuls() is not None:
+        if parse_flow_value(self._estado().get("tempconsignacd")) is not None:
             self._optimistic_target = None
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
@@ -470,7 +441,7 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Off / Plus / Eco — restore remembered Manual/Programa when turning back on."""
-        if hvac_mode not in (HVACMode.OFF, HVACMode.HEAT, HVACMode.AUTO):
+        if hvac_mode not in _HVAC_PROFILES:
             return
         was_off = self._acs_is_off
         if hvac_mode == HVACMode.OFF:
@@ -479,10 +450,9 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
             self._optimistic_preset = self._remembered_preset()
         else:
             self._optimistic_hvac = hvac_mode
-            if was_off:
-                self._optimistic_preset = self._remembered_preset()
-            else:
-                self._optimistic_preset = _PRESET_MANUAL
+            self._optimistic_preset = (
+                self._remembered_preset() if was_off else _PRESET_MANUAL
+            )
         self.async_write_ha_state()
         try:
             if hvac_mode == HVACMode.OFF:
@@ -505,7 +475,7 @@ class IConnectZoneClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity)
     """
 
     _attr_temperature_unit = UnitOfTemperature.CELSIUS
-    _attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT, HVACMode.AUTO]
+    _attr_hvac_modes = list(_HVAC_PROFILES)
     _attr_preset_modes = [_PRESET_PROGRAM, _PRESET_MANUAL]
     _attr_min_temp = 10.0
     _attr_max_temp = 35.0
@@ -539,17 +509,14 @@ class IConnectZoneClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity)
     def _config(self) -> dict[str, Any]:
         return self.coordinator.data.get("config") or {}
 
-    def _truthy(self, val: Any) -> bool:
-        return val in (True, 1, "1", "true")
-
     @property
     def _is_thermostat_mode(self) -> bool:
         """modogestiontempamb == 0/false → contact thermostat, not ambient probe."""
-        return not self._truthy(self._config().get(self._fields["gestion_amb"]))
+        return not truthy(self._config().get(self._fields["gestion_amb"]))
 
     @property
     def _in_program(self) -> bool:
-        return not self._truthy(self._estado().get(self._fields["manual"]))
+        return not truthy(self._estado().get(self._fields["manual"]))
 
     def _modo_seleccion(self) -> str:
         return "termostato" if self._is_thermostat_mode else "temp"
@@ -559,21 +526,14 @@ class IConnectZoneClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity)
             self.coordinator.data.get("config_caldera") or {}
         )
 
-    def _boiler_mode(self) -> int | None:
-        try:
-            return int(self._estado().get("modofunccaldera"))
-        except (TypeError, ValueError):
-            return None
-
     def _heating_circuit_off(self) -> bool:
-        return self._boiler_mode() in (MODE_OFF, MODE_SUMMER)
+        return boiler_mode(self._estado()) in (MODE_OFF, MODE_SUMMER)
 
     def _is_comfort(self) -> bool:
-        """Active comfort (1) vs reduced (0) — manual vs program field."""
+        """Active comfort vs reduced — manual vs program field."""
         e = self._estado()
-        if self._in_program:
-            return self._truthy(e.get(self._fields["comfort"]))
-        return self._truthy(e.get(self._fields["manual_comfort"]))
+        key = self._fields["comfort" if self._in_program else "manual_comfort"]
+        return truthy(e.get(key))
 
     def _hvac_from_estado(self) -> HVACMode:
         if self._heating_circuit_off():
@@ -635,7 +595,7 @@ class IConnectZoneClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity)
     def hvac_action(self) -> HVACAction | None:
         if self.hvac_mode == HVACMode.OFF:
             return HVACAction.OFF
-        if self._truthy(self._estado().get(self._fields["demand"])):
+        if truthy(self._estado().get(self._fields["demand"])):
             return HVACAction.HEATING
         return HVACAction.IDLE
 
@@ -651,9 +611,9 @@ class IConnectZoneClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity)
         return {
             "zone": self._zone,
             "thermostat_mode": self._is_thermostat_mode,
-            "manual_mode": self._truthy(e.get(self._fields["manual"])),
+            "manual_mode": truthy(e.get(self._fields["manual"])),
             "comfort": self._is_comfort(),
-            "thermo_contact": self._truthy(e.get(self._fields["thermo_contact"])),
+            "thermo_contact": truthy(e.get(self._fields["thermo_contact"])),
             "flow_temperature": valid_temp(
                 e.get(self._fields["flow_current"]), lo=0, hi=95
             ),
@@ -669,19 +629,15 @@ class IConnectZoneClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity)
                 self.coordinator.boiler_id, MODE_WINTER
             )
 
-    async def _async_leave_heating_program_if_needed(self) -> None:
-        """setTempManual does not set modomanual* — leave program first."""
-        if not self._in_program:
-            return
-        await self.coordinator.api.async_set_modo_programa(
-            self.coordinator.boiler_id,
-            self._zone,
-            {"programacion": False, "modoSeleccion": self._modo_seleccion()},
-        )
-        await asyncio.sleep(0.8)
-
-    async def _async_apply_comfort_profile(self, comfort: bool) -> None:
-        """Set manual confort/reduït (app: modoConfort boolean + termostato)."""
+    async def _async_set_comfort(self, comfort: bool) -> None:
+        """Manual + confort/reduït. App sends modoConfort as boolean, not 0/1."""
+        if self._in_program:
+            await self.coordinator.api.async_set_modo_programa(
+                self.coordinator.boiler_id,
+                self._zone,
+                {"programacion": False, "modoSeleccion": self._modo_seleccion()},
+            )
+            await asyncio.sleep(LEAVE_PROGRAM_DELAY)
         await self.coordinator.api.async_set_temp_manual(
             self.coordinator.boiler_id,
             self._zone,
@@ -690,10 +646,6 @@ class IConnectZoneClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity)
                 "modoConfort": bool(comfort),
             },
         )
-
-    async def _async_set_comfort(self, comfort: bool) -> None:
-        await self._async_leave_heating_program_if_needed()
-        await self._async_apply_comfort_profile(comfort)
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         temperature = kwargs.get(ATTR_TEMPERATURE)
@@ -730,7 +682,6 @@ class IConnectZoneClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity)
                     },
                 )
             else:
-                # Keep current Confort/Reduït when switching to Manual.
                 await self._async_set_comfort(self._is_comfort())
         except IConnectApiError as err:
             self._optimistic_preset = None
@@ -741,7 +692,7 @@ class IConnectZoneClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity)
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Off / Confort (heat) / Reduït (auto)."""
-        if hvac_mode not in (HVACMode.OFF, HVACMode.HEAT, HVACMode.AUTO):
+        if hvac_mode not in _HVAC_PROFILES:
             return
         was_off = self._heating_circuit_off()
         comfort = hvac_mode == HVACMode.HEAT
@@ -751,15 +702,16 @@ class IConnectZoneClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity)
         self.async_write_ha_state()
         try:
             if hvac_mode == HVACMode.OFF:
-                config = self._config()
-                target = MODE_SUMMER if self._truthy(config.get("acs")) else MODE_OFF
+                target = (
+                    MODE_SUMMER if truthy(self._config().get("acs")) else MODE_OFF
+                )
                 await self.coordinator.api.async_set_operating_mode(
                     self.coordinator.boiler_id, target
                 )
             else:
                 await self._async_ensure_heating_on()
-                # Boiler restores the previous profile when winter mode returns — wait
-                # for that ack, then apply the mode the user selected in HA.
+                # Boiler restores the previous profile when winter mode returns —
+                # wait for that ack, then apply the mode selected in HA.
                 if was_off:
                     await self.coordinator.async_refresh_after_write()
                 await self._async_set_comfort(comfort)
