@@ -32,10 +32,9 @@ from .device_info import iconnect_device_info
 
 # (unique_id key / computed, translation_key, energy bucket, field)
 _ENERGY_SPECS: tuple[tuple[str, str, str, str], ...] = (
-    ("energy_today", "energy_today", "today", "total_kwh"),
-    ("energy_today_acs", "energy_today_acs", "today", "acs_kwh"),
-    ("energy_today_heating", "energy_today_heating", "today", "heating_kwh"),
     ("energy_yesterday", "energy_yesterday", "yesterday", "total_kwh"),
+    ("energy_yesterday_acs", "energy_yesterday_acs", "yesterday", "acs_kwh"),
+    ("energy_yesterday_heating", "energy_yesterday_heating", "yesterday", "heating_kwh"),
 )
 _ENERGY_SENSORS: dict[str, tuple[str, str]] = {
     key: (bucket, field) for key, _tr, bucket, field in _ENERGY_SPECS

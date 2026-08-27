@@ -151,6 +151,8 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
         self._optimistic_target: float | None = None
         self._optimistic_hvac: HVACMode | None = None
         self._optimistic_preset: str | None = None
+        # In-flight HVAC command (for off→on chaining while a cycle holds the lock).
+        self._pending_hvac: HVACMode | None = None
         # Remember Manual/Programa while ACS circuit is off.
         self._saved_preset: str | None = None
 
@@ -188,6 +190,14 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
     @property
     def _acs_is_off(self) -> bool:
         return self._acs_circuit_disabled() or self._hvac_from_estado() == HVACMode.OFF
+
+    def _effective_is_off(self) -> bool:
+        """Off for restore chaining — includes in-flight OFF before estado catches up."""
+        if self._pending_hvac is not None:
+            return self._pending_hvac == HVACMode.OFF
+        if self._optimistic_hvac is not None:
+            return self._optimistic_hvac == HVACMode.OFF
+        return self._acs_is_off
 
     @property
     def supported_features(self) -> ClimateEntityFeature:
@@ -248,6 +258,12 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
             and self._preset_from_estado() == self._optimistic_preset
         ):
             self._optimistic_preset = None
+        if (
+            self._optimistic_target is not None
+            and parse_flow_value(self._estado().get("tempconsignacd"))
+            == self._optimistic_target
+        ):
+            self._optimistic_target = None
 
     @callback
     def _handle_coordinator_update(self) -> None:
@@ -272,7 +288,10 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
 
     @property
     def hvac_action(self) -> HVACAction | None:
-        if self.hvac_mode == HVACMode.OFF and not self._in_program_from_estado():
+        # Optimistic off must show OFF even while program flags are still stale.
+        if self._optimistic_hvac == HVACMode.OFF or (
+            self.hvac_mode == HVACMode.OFF and not self._in_program_from_estado()
+        ):
             return HVACAction.OFF
 
         current = self.current_temperature
@@ -360,14 +379,18 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
             )
 
     async def _async_restore_acs_on(
-        self, hvac_mode: HVACMode, *, from_off: bool
+        self,
+        hvac_mode: HVACMode,
+        *,
+        from_off: bool,
+        preset: str | None = None,
     ) -> None:
         """Turn ACS on respecting remembered Manual/Programa."""
         api = self.coordinator.api
         bid = self.coordinator.boiler_id
-        preset = self._remembered_preset()
+        restore_preset = preset or self._remembered_preset()
         await self._async_ensure_acs_circuit()
-        if preset == _PRESET_PROGRAM and from_off:
+        if restore_preset == _PRESET_PROGRAM and from_off:
             await api.async_set_modo_programa(
                 bid,
                 ZONE_ACS,
@@ -391,23 +414,37 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
             },
         )
 
+    @callback
+    def _async_write_cycle_done(self) -> None:
+        self._clear_optimistic_if_synced()
+        self.async_write_ha_state()
+
+    @callback
+    def _async_hvac_cycle_done(self, mode: HVACMode) -> None:
+        if self._pending_hvac == mode:
+            self._pending_hvac = None
+        self._clear_optimistic_if_synced()
+        self.async_write_ha_state()
+
     async def async_set_temperature(self, **kwargs: Any) -> None:
         temperature = kwargs.get(ATTR_TEMPERATURE)
         if temperature is None:
             return
         target = round_flow_setpoint(float(temperature))
         self._optimistic_target = target
+        self.async_write_ha_state()
         try:
-            await self.coordinator.api.async_set_estado(
-                self.coordinator.boiler_id,
-                {"tempconsignacd": target},
-            )
+            async with self.coordinator.async_write_cycle(
+                on_done=self._async_write_cycle_done,
+                await_refresh=True,
+            ):
+                await self.coordinator.api.async_set_estado(
+                    self.coordinator.boiler_id,
+                    {"tempconsignacd": target},
+                )
         except IConnectApiError as err:
             self._optimistic_target = None
             raise api_error(err) from err
-        await self.coordinator.async_refresh_after_write()
-        if parse_flow_value(self._estado().get("tempconsignacd")) is not None:
-            self._optimistic_target = None
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         if preset_mode not in (_PRESET_PROGRAM, _PRESET_MANUAL):
@@ -417,56 +454,67 @@ class IConnectAcsClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
         self._optimistic_preset = preset_mode
         self.async_write_ha_state()
         try:
-            if preset_mode == _PRESET_PROGRAM:
-                await self._async_ensure_acs_circuit()
-                await api.async_set_modo_programa(
-                    bid,
-                    ZONE_ACS,
-                    {"programacion": "ACS", "modoSeleccion": "termostato2"},
-                )
-            else:
-                # Keep current Eco/Plus when leaving the weekly program.
-                level = self._eco_plus_level() or 1
-                await self._async_ensure_acs_circuit()
-                await self._async_leave_program_if_needed()
-                await self._async_set_eco_plus(level)
-                self._optimistic_hvac = (
-                    HVACMode.HEAT if level == 2 else HVACMode.AUTO
-                )
+            async with self.coordinator.async_write_cycle(
+                on_done=self._async_write_cycle_done,
+                await_refresh=True,
+            ):
+                if preset_mode == _PRESET_PROGRAM:
+                    await self._async_ensure_acs_circuit()
+                    await api.async_set_modo_programa(
+                        bid,
+                        ZONE_ACS,
+                        {"programacion": "ACS", "modoSeleccion": "termostato2"},
+                    )
+                else:
+                    # Keep current Eco/Plus when leaving the weekly program.
+                    level = self._eco_plus_level() or 1
+                    await self._async_ensure_acs_circuit()
+                    await self._async_leave_program_if_needed()
+                    await self._async_set_eco_plus(level)
+                    self._optimistic_hvac = (
+                        HVACMode.HEAT if level == 2 else HVACMode.AUTO
+                    )
         except IConnectApiError as err:
             self._optimistic_preset = None
             raise api_error(err) from err
-        await self.coordinator.async_refresh_after_write()
-        self._clear_optimistic_if_synced()
-        self.async_write_ha_state()
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Off / Plus / Eco — restore remembered Manual/Programa when turning back on."""
         if hvac_mode not in _HVAC_PROFILES:
             return
-        was_off = self._acs_is_off
+        # Snapshot before waiting on the write lock (previous OFF may still be in flight).
+        was_off = self._effective_is_off()
         if hvac_mode == HVACMode.OFF:
             self._refresh_acs_memory()
-            self._optimistic_hvac = HVACMode.OFF
-            self._optimistic_preset = self._remembered_preset()
-        else:
-            self._optimistic_hvac = hvac_mode
-            self._optimistic_preset = (
-                self._remembered_preset() if was_off else _PRESET_MANUAL
-            )
-        self.async_write_ha_state()
+        remembered = self._remembered_preset()
+        self._pending_hvac = hvac_mode
         try:
-            if hvac_mode == HVACMode.OFF:
-                await self._async_turn_acs_off()
-            else:
-                await self._async_restore_acs_on(hvac_mode, from_off=was_off)
+            async with self.coordinator.async_write_cycle(
+                on_done=lambda: self._async_hvac_cycle_done(hvac_mode),
+                await_refresh=True,
+            ):
+                # UI updates only after we own the cycle — avoids flashing stale
+                # estado (e.g. still "on") when Eco is pressed during Off's refresh.
+                self._optimistic_hvac = None
+                self._optimistic_preset = None
+                self.async_write_ha_state()
+                if hvac_mode == HVACMode.OFF:
+                    await self._async_turn_acs_off()
+                else:
+                    await self._async_restore_acs_on(
+                        hvac_mode, from_off=was_off, preset=remembered
+                    )
         except IConnectApiError as err:
+            if self._pending_hvac == hvac_mode:
+                self._pending_hvac = None
             self._optimistic_hvac = None
             self._optimistic_preset = None
+            self.async_write_ha_state()
             raise api_error(err) from err
-        await self.coordinator.async_refresh_after_write()
-        self._clear_optimistic_if_synced()
-        self.async_write_ha_state()
+        except BaseException:
+            if self._pending_hvac == hvac_mode:
+                self._pending_hvac = None
+            raise
 
 
 class IConnectZoneClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity):
@@ -495,6 +543,7 @@ class IConnectZoneClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity)
         self._attr_device_info = iconnect_device_info(coordinator)
         self._optimistic_hvac: HVACMode | None = None
         self._optimistic_preset: str | None = None
+        self._pending_hvac: HVACMode | None = None
         self._saved_preset: str | None = None
         if zone_alias:
             self._attr_translation_key = "heating_named"
@@ -529,6 +578,14 @@ class IConnectZoneClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity)
 
     def _heating_off(self) -> bool:
         return boiler_mode(self._estado()) in (MODE_OFF, MODE_SUMMER)
+
+    def _effective_is_off(self) -> bool:
+        """Off for restore chaining — includes in-flight OFF before estado catches up."""
+        if self._pending_hvac is not None:
+            return self._pending_hvac == HVACMode.OFF
+        if self._optimistic_hvac is not None:
+            return self._optimistic_hvac == HVACMode.OFF
+        return self._heating_off()
 
     def _mode_for_heating_on(self) -> int:
         return MODE_WINTER if acs_circuit_on(self._estado()) else MODE_HEATING_ONLY
@@ -639,16 +696,29 @@ class IConnectZoneClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity)
             "ambient_setpoint": valid_temp(e.get(f["target"]), lo=5, hi=40),
         }
 
+    @callback
+    def _async_write_cycle_done(self) -> None:
+        self._clear_optimistic_if_synced()
+        self.async_write_ha_state()
+
+    @callback
+    def _async_hvac_cycle_done(self, mode: HVACMode) -> None:
+        if self._pending_hvac == mode:
+            self._pending_hvac = None
+        self._clear_optimistic_if_synced()
+        self.async_write_ha_state()
+
     async def _async_write(self, coro: Any) -> None:
         try:
-            await coro
+            async with self.coordinator.async_write_cycle(
+                on_done=self._async_write_cycle_done,
+                await_refresh=True,
+            ):
+                await coro
         except IConnectApiError as err:
             self._optimistic_hvac = None
             self._optimistic_preset = None
             raise api_error(err) from err
-        await self.coordinator.async_refresh_after_write()
-        self._clear_optimistic_if_synced()
-        self.async_write_ha_state()
 
     async def _async_ensure_on(self) -> None:
         if self._heating_off():
@@ -705,64 +775,70 @@ class IConnectZoneClimate(CoordinatorEntity[IConnectCoordinator], ClimateEntity)
             self._optimistic_hvac = None
         self.async_write_ha_state()
         try:
-            if self._heating_off():
-                await self._async_ensure_on()
-            if preset_mode == _PRESET_PROGRAM:
-                await self._async_enter_program()
-            else:
-                await self._async_leave_program()
+            async with self.coordinator.async_write_cycle(
+                on_done=self._async_write_cycle_done,
+                await_refresh=True,
+            ):
+                if self._heating_off():
+                    await self._async_ensure_on()
+                if preset_mode == _PRESET_PROGRAM:
+                    await self._async_enter_program()
+                else:
+                    await self._async_leave_program()
         except IConnectApiError as err:
             self._optimistic_preset = None
             raise api_error(err) from err
-        await self.coordinator.async_refresh_after_write()
-        self._clear_optimistic_if_synced()
-        self.async_write_ha_state()
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         if hvac_mode not in _HVAC_PROFILES:
             return
 
+        # Snapshot before waiting on the write lock (previous OFF may still be in flight).
+        was_off = self._effective_is_off()
         if hvac_mode == HVACMode.OFF:
             self._refresh_memory()
-            self._optimistic_hvac = HVACMode.OFF
-            self._optimistic_preset = self._remembered_preset()
-            self.async_write_ha_state()
-            await self._async_write(
-                self._api.async_set_operating_mode(
-                    self._bid, self._mode_for_heating_off()
-                )
-            )
-            return
-
-        was_off = self._heating_off()
+        remembered = self._remembered_preset()
         comfort = hvac_mode == HVACMode.HEAT
 
         # In program, profile comes from the schedule — not from Confort/Reduït taps.
-        if self._in_program and not was_off:
+        if self._in_program and not was_off and hvac_mode != HVACMode.OFF:
             return
 
-        if was_off:
-            self._optimistic_hvac = hvac_mode
-            self._optimistic_preset = self._remembered_preset()
-        else:
-            self._optimistic_hvac = hvac_mode
-            self._optimistic_preset = _PRESET_MANUAL
-        self.async_write_ha_state()
-
+        self._pending_hvac = hvac_mode
         try:
-            await self._async_ensure_on()
-            if was_off:
-                if self._remembered_preset() == _PRESET_PROGRAM:
-                    pass  # modomanual* unchanged — stay in program
+            async with self.coordinator.async_write_cycle(
+                on_done=lambda: self._async_hvac_cycle_done(hvac_mode),
+                await_refresh=True,
+            ):
+                # UI updates only after we own the cycle — avoids flashing stale
+                # estado when the next mode is pressed during the previous refresh.
+                self._optimistic_hvac = None
+                self._optimistic_preset = None
+                self.async_write_ha_state()
+                if hvac_mode == HVACMode.OFF:
+                    await self._api.async_set_operating_mode(
+                        self._bid, self._mode_for_heating_off()
+                    )
+                elif was_off:
+                    await self._async_ensure_on()
+                    if remembered == _PRESET_PROGRAM:
+                        # Operating mode changes can clear modomanual* — re-enter.
+                        await self._async_enter_program()
+                    else:
+                        # Need fresh estado before comfort write (still holds cycle lock).
+                        await self.coordinator.async_refresh_after_write()
+                        await self._async_set_comfort(comfort)
                 else:
-                    await self.coordinator.async_refresh_after_write()
+                    await self._async_ensure_on()
                     await self._async_set_comfort(comfort)
-            else:
-                await self._async_set_comfort(comfort)
         except IConnectApiError as err:
+            if self._pending_hvac == hvac_mode:
+                self._pending_hvac = None
             self._optimistic_hvac = None
             self._optimistic_preset = None
+            self.async_write_ha_state()
             raise api_error(err) from err
-        await self.coordinator.async_refresh_after_write()
-        self._clear_optimistic_if_synced()
-        self.async_write_ha_state()
+        except BaseException:
+            if self._pending_hvac == hvac_mode:
+                self._pending_hvac = None
+            raise

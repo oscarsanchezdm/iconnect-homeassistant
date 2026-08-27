@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 import logging
 import time
@@ -58,6 +60,9 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._force_aux = True
         self._failed_polls = 0
         self._last_success_at: datetime | None = None
+        # Serializes write + post-write refresh so the next command waits for
+        # the previous cycle, while services can return after the API call.
+        self._write_cycle_lock = asyncio.Lock()
         super().__init__(
             hass,
             _LOGGER,
@@ -247,20 +252,9 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
 
     async def _fetch_energy(self) -> dict[str, Any]:
-        """Load today (hourly) + yesterday (from 7d) like the app consumption graphs."""
-        today = dt_util.now().date()
-        yesterday = today - timedelta(days=1)
-        ts_utc, ts_local = local_day_timestamps(today)
-
-        series_7d, series_today = await asyncio.gather(
-            self.api.async_get_grafico_cons(self.boiler_id, "7d"),
-            self.api.async_get_grafico_cons_dia(
-                self.boiler_id, ts_dia_utc=ts_utc, ts_dia_local=ts_local
-            ),
-        )
-
-        today_totals = sum_energy_points(series_today)
-        today_totals["date"] = today.isoformat()
+        """Load yesterday totals (7d graph; hourly fallback). Today is unused — API empty."""
+        yesterday = dt_util.now().date() - timedelta(days=1)
+        series_7d = await self.api.async_get_grafico_cons(self.boiler_id, "7d")
         yesterday_totals = energy_for_day(series_7d, yesterday)
         if yesterday_totals is None:
             y_utc, y_local = local_day_timestamps(yesterday)
@@ -270,7 +264,71 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             yesterday_totals = sum_energy_points(series_y)
             yesterday_totals["date"] = yesterday.isoformat()
 
-        return {"today": today_totals, "yesterday": yesterday_totals}
+        return {"yesterday": yesterday_totals}
+
+    @asynccontextmanager
+    async def async_write_cycle(
+        self,
+        *,
+        refresh_aux: bool = False,
+        on_done: Callable[[], None] | None = None,
+        await_refresh: bool = False,
+    ) -> AsyncIterator[None]:
+        """Claim the write cycle, run the API call, then refresh.
+
+        Usage::
+
+            async with coordinator.async_write_cycle(on_done=...):
+                await api.async_set_...()
+
+        Waits for any previous write+refresh. On success, runs
+        ``async_refresh_after_write`` (awaited if ``await_refresh``, else
+        background so the service can return). The next caller always waits
+        for that refresh. On error/cancel, releases without refreshing.
+        """
+        await self._write_cycle_lock.acquire()
+        released = False
+        try:
+            yield
+            if await_refresh:
+                try:
+                    await self.async_refresh_after_write(refresh_aux=refresh_aux)
+                except Exception:  # noqa: BLE001 — never leave the lock held
+                    _LOGGER.exception("iConnect post-write refresh failed")
+                finally:
+                    if on_done is not None:
+                        try:
+                            on_done()
+                        except Exception:  # noqa: BLE001
+                            _LOGGER.exception("iConnect write-cycle on_done failed")
+                    self._write_cycle_lock.release()
+                    released = True
+            else:
+                self.hass.async_create_background_task(
+                    self._async_write_cycle_refresh(refresh_aux, on_done),
+                    name=f"{DOMAIN}_{self.boiler_id}_write_cycle",
+                )
+                released = True  # background task owns the lock now
+        finally:
+            if not released:
+                self._write_cycle_lock.release()
+
+    async def _async_write_cycle_refresh(
+        self,
+        refresh_aux: bool,
+        on_done: Callable[[], None] | None,
+    ) -> None:
+        try:
+            await self.async_refresh_after_write(refresh_aux=refresh_aux)
+        except Exception:  # noqa: BLE001 — never leave the lock held
+            _LOGGER.exception("iConnect post-write refresh failed")
+        finally:
+            if on_done is not None:
+                try:
+                    on_done()
+                except Exception:  # noqa: BLE001
+                    _LOGGER.exception("iConnect write-cycle on_done failed")
+            self._write_cycle_lock.release()
 
     async def async_refresh_after_write(self, *, refresh_aux: bool = False) -> None:
         """Pull fresh data after a command (bounded polling, no write spam)."""
