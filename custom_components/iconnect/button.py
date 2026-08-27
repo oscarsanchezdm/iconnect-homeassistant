@@ -39,9 +39,9 @@ class IConnectResetPelletsButton(
 
     async def async_press(self) -> None:
         try:
-            await self.coordinator.api.async_reset_contadores(
-                self.coordinator.boiler_id, {"contkilos": 0}
-            )
+            async with self.coordinator.async_write_cycle(refresh_aux=True):
+                await self.coordinator.api.async_reset_contadores(
+                    self.coordinator.boiler_id, {"contkilos": 0}
+                )
         except IConnectApiError as err:
             raise api_error(err) from err
-        await self.coordinator.async_refresh_after_write(refresh_aux=True)

@@ -17,7 +17,7 @@
       },
       "model": {
         "title": "Model",
-        "description": "Per traduir els codis d'alarma (E-xx). BioClass iC DX afegeix títol i descripció; «Cap» deixa només el codi numèric.",
+        "description": "Per traduir els codis d'alarma (E-xx). {hint}",
         "data": {
           "boiler_model": "Model"
         }
@@ -174,17 +174,14 @@
       "burner_hours": {
         "name": "Hores cremador"
       },
-      "energy_today": {
-        "name": "Energia avui"
-      },
-      "energy_today_acs": {
-        "name": "Energia avui ACS"
-      },
-      "energy_today_heating": {
-        "name": "Energia avui calefacció"
-      },
       "energy_yesterday": {
         "name": "Energia ahir"
+      },
+      "energy_yesterday_acs": {
+        "name": "Energia ahir ACS"
+      },
+      "energy_yesterday_heating": {
+        "name": "Energia ahir calefacció"
       }
     },
     "binary_sensor": {
