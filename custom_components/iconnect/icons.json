@@ -83,14 +83,17 @@
       }
     },
     "sensor": {
-      "energy_yesterday": {
-        "default": "mdi:lightning-bolt-outline"
+      "energy_today": {
+        "default": "mdi:lightning-bolt"
       },
-      "energy_yesterday_acs": {
+      "energy_today_acs": {
         "default": "mdi:water-boiler"
       },
-      "energy_yesterday_heating": {
+      "energy_today_heating": {
         "default": "mdi:radiator"
+      },
+      "energy_yesterday": {
+        "default": "mdi:lightning-bolt-outline"
       },
       "control_state": {
         "default": "mdi:numeric"

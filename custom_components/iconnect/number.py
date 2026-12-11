@@ -57,10 +57,10 @@ class IConnectHeatingFlowSetpoint(
     async def async_set_native_value(self, value: float) -> None:
         target = round_flow_setpoint(value)
         try:
-            async with self.coordinator.async_write_cycle():
-                await self.coordinator.api.async_set_estado(
-                    self.coordinator.boiler_id,
-                    {"tempconsignacd": target},
-                )
+            await self.coordinator.api.async_set_estado(
+                self.coordinator.boiler_id,
+                {"tempconsignacd": target},
+            )
         except IConnectApiError as err:
             raise api_error(err) from err
+        await self.coordinator.async_refresh_after_write()

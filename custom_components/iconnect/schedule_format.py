@@ -38,6 +38,23 @@ PROG_CD_TO_TYPE = {
 }
 
 
+def normalize_ha_time_str(value: Any) -> str:
+    """Normalize HA Schedule period times to HH:MM:SS (24:00:00 = end of day)."""
+    if isinstance(value, time):
+        if value == time.max or (
+            value.hour == 23 and value.minute == 59 and value.second == 59
+        ):
+            return "24:00:00"
+        return f"{value.hour:02d}:{value.minute:02d}:00"
+    text = str(value)
+    if text.startswith("24:") or text.startswith("23:59:59"):
+        return "24:00:00"
+    parts = text.split(":")
+    if len(parts) >= 2:
+        return f"{int(parts[0]):02d}:{int(parts[1]):02d}:00"
+    return text
+
+
 def minutes_to_ha_time(mins: int | float) -> str:
     """Domusa minutes-from-midnight → HA 'HH:MM:SS' (24:00:00 for end of day)."""
     total = int(mins)

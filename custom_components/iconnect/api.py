@@ -232,6 +232,16 @@ class IConnectApi:
             json_body={"zona": zona, "newModo": new_modo},
         )
 
+    async def async_set_temp_mmp(
+        self, boiler_id: str, zona: str, new_modo: dict[str, Any]
+    ) -> Any:
+        """Temporary override while a weekly program is active (app setTempMMP)."""
+        return await self._request_write(
+            "PUT",
+            f"/v2/calderas/{boiler_id}/setTempMMP",
+            json_body={"zona": zona, "newModo": new_modo},
+        )
+
     async def async_set_modo_programa(
         self, boiler_id: str, zona: str, new_modo: dict[str, Any]
     ) -> Any:
@@ -318,15 +328,8 @@ class IConnectApi:
                     _LOGGER.info(
                         "iConnect auth %s — refreshing / re-login", resp.status
                     )
-                    if await self.async_refresh():
-                        return await self._request(
-                            method,
-                            path,
-                            json_body=json_body,
-                            auth=auth,
-                            _retried=True,
-                        )
-                    await self.async_login()
+                    if not await self.async_refresh():
+                        await self.async_login()
                     return await self._request(
                         method,
                         path,

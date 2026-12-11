@@ -3,7 +3,23 @@
     "step": {
       "user": {
         "title": "Domusa iConnect",
-        "description": "Credencials de l'app iConnect. El mòdul Wi‑Fi no té API local; s'usa el núvol Azure de Domusa.",
+        "description": "Tria si vols llegir la caldera pel MQTT local (decoder) o pel núvol iConnect.",
+        "data": {
+          "connection": "Connexió"
+        }
+      },
+      "local": {
+        "title": "MQTT local",
+        "description": "Cal tenir la integració MQTT d'HA apuntant al broker on publica el decoder (topics domusa/#).",
+        "data": {
+          "alias": "Nom",
+          "mqtt_prefix": "Prefix MQTT",
+          "boiler_model": "Model"
+        }
+      },
+      "cloud": {
+        "title": "Núvol iConnect",
+        "description": "Credencials de l'app iConnect (API Azure).",
         "data": {
           "username": "Usuari / email",
           "password": "Contrasenya"
@@ -26,7 +42,8 @@
     "error": {
       "invalid_auth": "Usuari o contrasenya incorrectes",
       "cannot_connect": "No s'ha pogut connectar a iConnect",
-      "no_boilers": "Aquest compte no té cap caldera"
+      "no_boilers": "Aquest compte no té cap caldera",
+      "mqtt_not_connected": "La integració MQTT d'HA no està connectada"
     },
     "abort": {
       "already_configured": "Aquesta caldera ja està configurada"
@@ -36,8 +53,10 @@
     "step": {
       "init": {
         "title": "Opcions",
-        "description": "Interval de consulta i model (textos d'alarma).",
+        "description": "Mode de connexió, interval i model (textos d'alarma).",
         "data": {
+          "connection": "Connexió",
+          "mqtt_prefix": "Prefix MQTT",
           "scan_interval": "Interval (segons)",
           "boiler_model": "Model"
         }
@@ -174,14 +193,17 @@
       "burner_hours": {
         "name": "Hores cremador"
       },
+      "energy_today": {
+        "name": "Energia avui"
+      },
+      "energy_today_acs": {
+        "name": "Energia avui ACS"
+      },
+      "energy_today_heating": {
+        "name": "Energia avui calefacció"
+      },
       "energy_yesterday": {
         "name": "Energia ahir"
-      },
-      "energy_yesterday_acs": {
-        "name": "Energia ahir ACS"
-      },
-      "energy_yesterday_heating": {
-        "name": "Energia ahir calefacció"
       }
     },
     "binary_sensor": {

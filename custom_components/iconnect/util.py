@@ -11,8 +11,6 @@ from .const import (
     FLOW_SETPOINT_MAX,
     FLOW_SETPOINT_MIN,
     FLOW_SETPOINT_STEP,
-    MODE_HEATING_ONLY,
-    MODE_OFF,
     MODE_SUMMER,
     MODE_WINTER,
 )

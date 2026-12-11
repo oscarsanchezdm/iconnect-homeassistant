@@ -48,9 +48,9 @@ class IConnectModeSelect(CoordinatorEntity[IConnectCoordinator], SelectEntity):
         if option not in _REVERSE:
             return
         try:
-            async with self.coordinator.async_write_cycle():
-                await self.coordinator.api.async_set_operating_mode(
-                    self.coordinator.boiler_id, _REVERSE[option]
-                )
+            await self.coordinator.api.async_set_operating_mode(
+                self.coordinator.boiler_id, _REVERSE[option]
+            )
         except IConnectApiError as err:
             raise api_error(err) from err
+        await self.coordinator.async_refresh_after_write()

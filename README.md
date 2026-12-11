@@ -1,18 +1,22 @@
 # Domusa iConnect for Home Assistant
 
-Integració personalitzada per controlar calderes **Domusa Teknik** amb mòdul **iConnect** des de Home Assistant, usant la mateixa API al núvol que l’app oficial.
+Integració personalitzada per controlar calderes **Domusa Teknik** amb mòdul **iConnect** des de Home Assistant.
 
-> El mòdul Wi‑Fi de la caldera **no exposa una API local**. Tot el control passa pel servei cloud de Domusa.
+Suporta dos modes:
+
+- **MQTT local** — llegeix `domusa/#` del broker (decoder DPS/IoT) i escriu a `domusa/set/...`
+- **Núvol iConnect** — la mateixa API Azure que l’app oficial
 
 ## Instal·lació
 
 1. Copia la carpeta `custom_components/iconnect` a `config/custom_components/` del teu Home Assistant.
 2. Reinicia Home Assistant.
 3. Ves a **Configuració → Dispositius i serveis → Afegeix integració → Domusa iConnect**.
-4. Introdueix l’usuari i la contrasenya de l’app iConnect.
-5. Tria el model de caldera (serveix per als textos d’alarma).
+4. Tria **MQTT local** o **Núvol**.
+5. En mode local cal tenir la integració MQTT d’HA connectada al broker del decoder.
+6. Tria el model de caldera (serveix per als textos d’alarma).
 
-Opcionalment pots canviar l’interval d’actualització a les opcions de la integració.
+Pots canviar el mode i l’interval d’actualització a les opcions de la integració.
 
 ## Què ofereix
 
@@ -21,13 +25,11 @@ Opcionalment pots canviar l’interval d’actualització a les opcions de la in
 - Sensors (temperatures, pressió, pellets consumits, nivell cendrer, errors…)
 - Binary sensors (cremador, demandes, antigel, alarma)
 - Botó per restablir el comptador de pellets consumits
-- Sincronització d’horaris ACS i calefacció amb *Schedule helpers* (visibles també al dispositiu)
+- Sincronització d’horaris ACS i calefacció amb *Schedule helpers* (mode núvol)
 
-Cada cicle de polling fa **un GET** d’estat en viu; configuració, comptadors i horaris es refresquen menys sovint.
+En mode núvol, cada cicle de polling fa **un GET** d’estat en viu; configuració, comptadors i horaris es refresquen menys sovint. El núvol Domusa sovint només renova el `unixtime` cada ~20 min; la integració tolera aquest ritme abans de marcar entitats com a no disponibles.
 
-Els *Schedule helpers* es sincronitzen amb Domusa: un canvi a HA es puja a l’app de seguida (debounce); un canvi a l’app es baixa quan es refresquen els horaris. També pots forçar-ho amb `iconnect.push_schedules` / `iconnect.pull_schedules`.
-
-Les entitats concretes depenen del model i de la configuració de la caldera.
+Els *Schedule helpers* (núvol) es sincronitzen amb Domusa: un canvi a HA es puja a l’app de seguida (debounce); un canvi a l’app es baixa quan es refresquen els horaris. També pots forçar-ho amb `iconnect.push_schedules` / `iconnect.pull_schedules`.
 
 ## Alarmes
 
@@ -53,9 +55,9 @@ python3 scripts/test_iconnect_api.py TEU_USUARI TEUA_CONTRASENYA
 
 ## Notes
 
-- Cal compte iConnect i connexió a Internet a la caldera.
+- Mode local: el decoder ha de publicar a `domusa/#`; l’escriptura va a `domusa/set/...` (alguns camps encara provisionals).
+- Mode núvol: cal compte iConnect i Internet a la caldera.
 - No és una integració oficial de Domusa.
-- Inspirada en l’app iConnect (API REST al núvol Azure).
 
 ## Llicència
 
