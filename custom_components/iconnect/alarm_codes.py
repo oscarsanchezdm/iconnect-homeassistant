@@ -18,9 +18,9 @@ MODEL_BIOCLASS_IC_DX = "bioclass_ic_dx"
 MODEL_HEAT_PUMP_F3 = "heat_pump_f3"
 
 BOILER_MODELS: dict[str, str] = {
-    MODEL_NONE: "Cap / genèric (sense textos d'alarma)",
+    MODEL_NONE: "None / generic (no alarm texts)",
     MODEL_BIOCLASS_IC_DX: "BioClass iC DX (pellets)",
-    MODEL_HEAT_PUMP_F3: "Bomba de calor (familia 3)",
+    MODEL_HEAT_PUMP_F3: "Heat pump (family 3)",
 }
 
 _MODEL_FILES = {
@@ -31,7 +31,7 @@ _MODEL_FILES = {
 _MODEL_DEVICE_NAMES = {
     MODEL_NONE: "iConnect",
     MODEL_BIOCLASS_IC_DX: "BioClass iC DX",
-    MODEL_HEAT_PUMP_F3: "Bomba de calor iConnect",
+    MODEL_HEAT_PUMP_F3: "iConnect heat pump",
 }
 
 

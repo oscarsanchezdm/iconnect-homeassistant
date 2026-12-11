@@ -124,9 +124,9 @@ class IConnectMqttApi:
         if wait is not None:
             ready = await asyncio.wait_for(wait(self.hass), timeout=30)
             if not ready:
-                raise IConnectApiError(0, "MQTT no connectat a Home Assistant")
+                raise IConnectApiError(0, "MQTT not connected in Home Assistant")
         elif not mqtt.is_connected(self.hass):
-            raise IConnectApiError(0, "MQTT no connectat a Home Assistant")
+            raise IConnectApiError(0, "MQTT not connected in Home Assistant")
 
         prefix = self.topic_prefix
         topics = (
@@ -142,7 +142,7 @@ class IConnectMqttApi:
                 self.hass, topic, self._mqtt_message, qos=0
             )
             self._unsubs.append(unsub)
-        _LOGGER.info("iConnect MQTT local subscrit a %s/*", prefix)
+        _LOGGER.info("iConnect local MQTT subscribed to %s/*", prefix)
 
     @callback
     def async_stop(self) -> None:
@@ -374,19 +374,19 @@ class IConnectMqttApi:
     async def async_reset_contadores(
         self, boiler_id: str, fields: dict[str, Any]
     ) -> Any:
-        raise IConnectApiError(501, "Reset comptadors no disponible en mode MQTT local")
+        raise IConnectApiError(501, "Counter reset is not available in local MQTT mode")
 
     async def async_set_schedule(
         self, boiler_id: str, program_type: str, schedule: dict[str, Any]
     ) -> Any:
-        raise IConnectApiError(501, "Horaris no disponibles en mode MQTT local")
+        raise IConnectApiError(501, "Schedules are not available in local MQTT mode")
 
     async def async_set_estado(self, boiler_id: str, patch: dict[str, Any]) -> Any:
         async with self._write_lock:
             for key, value in patch.items():
                 set_name = _SET_TOPIC.get(key)
                 if not set_name:
-                    _LOGGER.warning("iConnect MQTT set ignorat: %s=%s", key, value)
+                    _LOGGER.warning("iConnect MQTT set ignored: %s=%s", key, value)
                     continue
                 topic = f"{self.topic_prefix}/set/{set_name}"
                 await mqtt.async_publish(

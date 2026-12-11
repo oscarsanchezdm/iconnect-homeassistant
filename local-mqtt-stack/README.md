@@ -1,83 +1,83 @@
-# Stack MQTT local (quan el núvol Domusa cau)
+# Local MQTT stack (when Domusa cloud dies)
 
-Emulació mínima d’**Azure DPS + IoT Hub** perquè el mòdul iConnect publiqui telemetria al teu broker.  
-**Lectura: OK. Escriptura C2D: encara no** (vegeu el README principal).
+Minimal **Azure DPS + IoT Hub** emulation so the iConnect module publishes telemetry to your broker.  
+**Read: OK. C2D write: not yet** (see the main README).
 
-No calen certificats Domusa. La caldera accepta TLS amb un **certificat de servidor autogenerat** i **sense client cert** (mTLS desactivat per defecte).
+No Domusa certificates are required. The boiler accepts TLS with an **auto-generated server certificate** and **no client cert** (mTLS off by default).
 
-## Arquitectura
+## Architecture
 
 ```
-Caldera ESP  --TLS:8883-->  proxy.py  --plain:8884-->  Mosquitto
-                                      ^
-                                      |
-                               dps-responder.py
-                                      |
-                              Mosquitto :1883  -->  Home Assistant (domusa/#)
+Boiler ESP  --TLS:8883-->  proxy.py  --plain:8884-->  Mosquitto
+                                  ^
+                                  |
+                           dps-responder.py
+                                  |
+                          Mosquitto :1883  -->  Home Assistant (domusa/#)
 ```
 
-| Port | Què |
-|------|-----|
-| **8883** | Front TLS (proxy). La caldera hi connecta com si fos Azure. |
-| **8884** | Mosquitto en loopback, MQTT en clar (backend del proxy + responder). |
-| **1883** | Mosquitto amb usuari/contrasenya per a Home Assistant. |
+| Port | Role |
+|------|------|
+| **8883** | TLS front (proxy). The boiler connects here as if it were Azure. |
+| **8884** | Loopback Mosquitto, plaintext MQTT (proxy + responder backend). |
+| **1883** | Mosquitto with username/password for Home Assistant. |
 
-## Requisits
+## Requirements
 
-- Host Debian/Ubuntu (p.ex. LXC Proxmox) amb IP estable a la LAN de la caldera.
-- Control del DNS que veu la caldera (router, Pi-hole, dnsmasq…), o hosts locals equivalents.
-- Paquets: `mosquitto`, `python3-paho-mqtt`, `openssl` (l’script d’instal·lació els instal·la).
+- Debian/Ubuntu host (e.g. Proxmox LXC) with a stable IP on the boiler LAN.
+- Control of DNS as seen by the boiler (router, Pi-hole, dnsmasq…), or equivalent local hosts.
+- Packages: `mosquitto`, `python3-paho-mqtt`, `openssl` (the install script installs them).
 
-## Desplegament ràpid
+## Quick deploy
 
-Des d’aquest directori, **com a root** al host MQTT:
+From this directory, **as root** on the MQTT host:
 
 ```bash
 chmod +x scripts/*.sh
 ./scripts/install.sh
-# opcional: MQTT_USER=ha MQTT_PASS='secreta' ./scripts/install.sh
+# optional: MQTT_USER=ha MQTT_PASS='secret' ./scripts/install.sh
 ```
 
-L’script:
+The script:
 
-1. Instal·la Mosquitto i dependències.
-2. Copia `responder.py`, `proxy.py`, configs i unitats systemd.
-3. Genera un **server.crt / server.key** autofirmat a `/etc/mosquitto/certs/` (no es publiquen al repo).
-4. Crea `/etc/mosquitto/passwd` si no existeix.
-5. Activa `mosquitto`, `mqtt-handshake-logger`, `dps-responder`.
-6. **No** crea el flag `require-client-cert` → TLS anònim (sense mTLS).
+1. Installs Mosquitto and dependencies.
+2. Copies `responder.py`, `proxy.py`, configs, and systemd units.
+3. Generates a self-signed **server.crt / server.key** under `/etc/mosquitto/certs/` (not in the repo).
+4. Creates `/etc/mosquitto/passwd` if missing.
+5. Enables `mosquitto`, `mqtt-handshake-logger`, `dps-responder`.
+6. Does **not** create `require-client-cert` → anonymous TLS (no mTLS).
 
-## DNS (imprescindible)
+## DNS (required)
 
-Fes que la caldera resolgui aquests noms cap a la **IP del host MQTT**:
+Make the boiler resolve these names to the **MQTT host IP**:
 
 - `global.azure-devices-provisioning.net`
 - `ic-iot-hub.azure-devices.net`
 
-Exemple dnsmasq / Pi-hole (substitueix la IP):
+dnsmasq / Pi-hole example (replace the IP):
 
 ```text
 address=/global.azure-devices-provisioning.net/10.10.100.102
 address=/ic-iot-hub.azure-devices.net/10.10.100.102
 ```
 
-Reinicia el Wi‑Fi del mòdul o espera el proper reconnect.
+Restart the module Wi‑Fi or wait for the next reconnect.
 
 ## Home Assistant
 
-1. Integració **MQTT** d’HA → broker `IP_MQTT:1883` amb l’usuari/contrasenya creats a l’install.
-2. Integració **Domusa iConnect** → mode **MQTT local**, prefix `domusa`.
+1. HA **MQTT** integration → broker `MQTT_IP:1883` with the user/password from install.
+2. **Domusa iConnect** integration → **Local MQTT**, prefix `domusa`.
 
-Hauries de veure topics `domusa/boiler/...` i les entitats omplir-se quan arribi un `ESTADO_R`.
+You should see `domusa/boiler/...` topics and entities filling in when an `ESTADO_R` arrives.
 
-## Certificats
+## Certificates
 
-| Fitxer | Al repo? | Notes |
-|--------|----------|--------|
-| `server.crt` / `server.key` | **No** | Es generen a la màquina amb `scripts/gen-server-cert.sh`. |
-| Certificat client Domusa / CA iConnectSigner | **No** | No calen per al mode per defecte. |
+| File | In repo? | Notes |
+|------|----------|--------|
+| `server.crt` / `server.key` | **No** | Generated on the host with `scripts/gen-server-cert.sh`. |
+| Domusa client cert / iConnectSigner CA | **No** | Not needed for the default mode. |
 
-Regenerar el cert de servidor:
+Regenerate the server cert:
 
 ```bash
 rm -f /etc/mosquitto/certs/server.{crt,key}
@@ -85,22 +85,22 @@ rm -f /etc/mosquitto/certs/server.{crt,key}
 systemctl restart mqtt-handshake-logger
 ```
 
-### Mode opcional amb client cert (avançat)
+### Optional client-cert mode (advanced)
 
-Només si vols forçar mTLS com Azure:
+Only if you want mTLS like Azure:
 
-1. Col·loca una CA PEM a `/opt/mqtt-handshake-logger/client-ca.pem`.
+1. Place a CA PEM at `/opt/mqtt-handshake-logger/client-ca.pem`.
 2. `touch /var/lib/dps-responder/require-client-cert`
 3. `systemctl restart mqtt-handshake-logger`
 
-Sense aquests dos fitxers, el proxy deixa el client cert en `CERT_NONE`.
+Without those two files, the proxy keeps client certs at `CERT_NONE`.
 
-## Comprovar
+## Verify
 
 ```bash
 systemctl status mosquitto mqtt-handshake-logger dps-responder --no-pager
 journalctl -u mqtt-handshake-logger -u dps-responder -f
-# Quan la caldera connecta hauries de veure BOILER_HANDSHAKE_CAPTURED
+# When the boiler connects you should see BOILER_HANDSHAKE_CAPTURED
 mosquitto_sub -h 127.0.0.1 -p 1883 -u ha -P '...' -t 'domusa/#' -v
 ```
 
@@ -110,14 +110,44 @@ mosquitto_sub -h 127.0.0.1 -p 1883 -u ha -P '...' -t 'domusa/#' -v
 local-mqtt-stack/
   opt/dps-responder/responder.py
   opt/mqtt-handshake-logger/proxy.py
-  mosquitto/conf.d/          # 1883 autenticat + 8884 anònim loopback
+  mosquitto/conf.d/          # auth on 1883 + anonymous loopback 8884
   systemd/                   # dps-responder + mqtt-handshake-logger
   scripts/install.sh
   scripts/gen-server-cert.sh
   README.md
 ```
 
-## Limitacions
+## Limitations
 
-- Telemetria local sí; **ordres cap a la caldera encara no** (falta el payload C2D exacte del backend Domusa).
-- El `device_id` s’aprèn del primer registre DPS / telemetria i es desa a `/var/lib/dps-responder/device_id`.
+- Local telemetry yes; **commands to the boiler not yet** (exact Domusa backend C2D payload missing).
+- `device_id` is learned from the first DPS registration / telemetry and stored at `/var/lib/dps-responder/device_id`.
+
+---
+
+# Stack MQTT local *(català)*
+
+Emulació mínima d’**Azure DPS + IoT Hub** perquè el mòdul iConnect publiqui telemetria al teu broker.  
+**Lectura: OK. Escriptura C2D: encara no** (vegeu el README principal).
+
+No calen certificats Domusa. La caldera accepta TLS amb un **certificat de servidor autogenerat** i **sense client cert** (mTLS desactivat per defecte).
+
+## Desplegament ràpid
+
+```bash
+chmod +x scripts/*.sh
+./scripts/install.sh
+```
+
+## DNS (imprescindible)
+
+Fes que la caldera resolgui cap a la **IP del host MQTT**:
+
+- `global.azure-devices-provisioning.net`
+- `ic-iot-hub.azure-devices.net`
+
+## Home Assistant
+
+1. Integració **MQTT** → `IP_MQTT:1883`.
+2. **Domusa iConnect** → mode **MQTT local**, prefix `domusa`.
+
+Detall de ports, certificats i comprovacions: secció anglesa més amunt.

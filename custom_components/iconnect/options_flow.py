@@ -37,8 +37,8 @@ def get_options_schema(
                 default=current_connection,
             ): vol.In(
                 {
-                    CONNECTION_LOCAL_MQTT: "MQTT local",
-                    CONNECTION_CLOUD: "Núvol iConnect",
+                    CONNECTION_LOCAL_MQTT: "Local MQTT",
+                    CONNECTION_CLOUD: "iConnect cloud",
                 }
             ),
             vol.Required(

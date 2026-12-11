@@ -39,8 +39,8 @@ STEP_CONNECTION = vol.Schema(
     {
         vol.Required(CONF_CONNECTION, default=CONNECTION_LOCAL_MQTT): vol.In(
             {
-                CONNECTION_LOCAL_MQTT: "MQTT local (decoder Domusa)",
-                CONNECTION_CLOUD: "Núvol iConnect (Azure)",
+                CONNECTION_LOCAL_MQTT: "Local MQTT (Domusa decoder)",
+                CONNECTION_CLOUD: "iConnect cloud (Azure)",
             }
         ),
     }
@@ -200,8 +200,8 @@ class IConnectConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=schema,
             description_placeholders={
                 "hint": (
-                    "BioClass iC DX afegeix títol i descripció; "
-                    "«Cap» deixa només el codi numèric."
+                    "BioClass iC DX adds title and description; "
+                    "“None” keeps the numeric code only."
                 ),
             },
         )
