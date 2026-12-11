@@ -9,12 +9,22 @@ import aiohttp
 import voluptuous as vol
 
 from homeassistant import config_entries
+from homeassistant.components import mqtt
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .alarm_codes import BOILER_MODELS, MODEL_BIOCLASS_IC_DX
 from .api import IConnectApi, IConnectApiError, IConnectAuthError
-from .const import CONF_BOILER_ID, CONF_BOILER_MODEL, DOMAIN
+from .const import (
+    CONF_BOILER_ID,
+    CONF_BOILER_MODEL,
+    CONF_CONNECTION,
+    CONF_MQTT_PREFIX,
+    CONNECTION_CLOUD,
+    CONNECTION_LOCAL_MQTT,
+    DEFAULT_MQTT_PREFIX,
+    DOMAIN,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -22,6 +32,17 @@ STEP_USER = vol.Schema(
     {
         vol.Required(CONF_USERNAME): str,
         vol.Required(CONF_PASSWORD): str,
+    }
+)
+
+STEP_CONNECTION = vol.Schema(
+    {
+        vol.Required(CONF_CONNECTION, default=CONNECTION_LOCAL_MQTT): vol.In(
+            {
+                CONNECTION_LOCAL_MQTT: "MQTT local (decoder Domusa)",
+                CONNECTION_CLOUD: "Núvol iConnect (Azure)",
+            }
+        ),
     }
 )
 
@@ -47,8 +68,60 @@ class IConnectConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._refresh_token: str | None = None
         self._boilers: list[dict[str, Any]] = []
         self._boiler: dict[str, Any] | None = None
+        self._connection: str = CONNECTION_LOCAL_MQTT
 
     async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        if user_input is not None:
+            self._connection = user_input[CONF_CONNECTION]
+            if self._connection == CONNECTION_LOCAL_MQTT:
+                return await self.async_step_local()
+            return await self.async_step_cloud()
+
+        return self.async_show_form(step_id="user", data_schema=STEP_CONNECTION)
+
+    async def async_step_local(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        errors: dict[str, str] = {}
+        schema = vol.Schema(
+            {
+                vol.Required("alias", default="Saldes"): str,
+                vol.Required(
+                    CONF_MQTT_PREFIX, default=DEFAULT_MQTT_PREFIX
+                ): str,
+                vol.Required(
+                    CONF_BOILER_MODEL, default=MODEL_BIOCLASS_IC_DX
+                ): vol.In(BOILER_MODELS),
+            }
+        )
+        if user_input is not None:
+            if not mqtt.is_connected(self.hass):
+                errors["base"] = "mqtt_not_connected"
+            else:
+                boiler_id = f"local-{user_input[CONF_MQTT_PREFIX].strip()}"
+                await self.async_set_unique_id(boiler_id)
+                self._abort_if_unique_id_configured()
+                alias = user_input["alias"].strip() or "Local"
+                return self.async_create_entry(
+                    title=f"iConnect {alias} (local)",
+                    data={
+                        CONF_CONNECTION: CONNECTION_LOCAL_MQTT,
+                        CONF_MQTT_PREFIX: user_input[CONF_MQTT_PREFIX].strip()
+                        or DEFAULT_MQTT_PREFIX,
+                        CONF_BOILER_ID: boiler_id,
+                        CONF_BOILER_MODEL: user_input[CONF_BOILER_MODEL],
+                        "alias": alias,
+                        "alias_zonas": [alias],
+                    },
+                )
+
+        return self.async_show_form(
+            step_id="local", data_schema=schema, errors=errors
+        )
+
+    async def async_step_cloud(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
         errors: dict[str, str] = {}
@@ -82,7 +155,7 @@ class IConnectConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     return await self.async_step_boiler()
 
         return self.async_show_form(
-            step_id="user",
+            step_id="cloud",
             data_schema=STEP_USER,
             errors=errors,
         )
@@ -144,6 +217,7 @@ class IConnectConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_create_entry(
             title=f"iConnect {alias}",
             data={
+                CONF_CONNECTION: CONNECTION_CLOUD,
                 CONF_USERNAME: self._username,
                 CONF_PASSWORD: self._password,
                 CONF_BOILER_ID: boiler_id,

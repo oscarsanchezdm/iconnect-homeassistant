@@ -1,7 +1,8 @@
 """Constants for Domusa iConnect."""
 
 DOMAIN = "iconnect"
-DEFAULT_SCAN_INTERVAL = 300  # 5 minutes
+DEFAULT_SCAN_INTERVAL = 300  # 5 minutes (cloud)
+DEFAULT_LOCAL_SCAN_INTERVAL = 30  # fallback poll when using MQTT push
 
 API_BASE = "https://ic-api-app.azurewebsites.net/api"
 APP_ID = "com.domusateknik.iconnect"
@@ -11,6 +12,12 @@ CONF_BOILER_MODEL = "boiler_model"
 CONF_SCAN_INTERVAL = "scan_interval"
 CONF_SCHEDULE_ACS_ID = "schedule_acs_id"
 CONF_SCHEDULE_HEAT_ID = "schedule_heat_id"
+CONF_CONNECTION = "connection"
+CONF_MQTT_PREFIX = "mqtt_prefix"
+
+CONNECTION_CLOUD = "cloud"
+CONNECTION_LOCAL_MQTT = "local_mqtt"
+DEFAULT_MQTT_PREFIX = "domusa"
 
 FLOW_SETPOINT_MIN = 40.0
 FLOW_SETPOINT_MAX = 75.0

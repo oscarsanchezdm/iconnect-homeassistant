@@ -32,6 +32,9 @@ from .device_info import iconnect_device_info
 
 # (unique_id key / computed, translation_key, energy bucket, field)
 _ENERGY_SPECS: tuple[tuple[str, str, str, str], ...] = (
+    ("energy_today", "energy_today", "today", "total_kwh"),
+    ("energy_today_acs", "energy_today_acs", "today", "acs_kwh"),
+    ("energy_today_heating", "energy_today_heating", "today", "heating_kwh"),
     ("energy_yesterday", "energy_yesterday", "yesterday", "total_kwh"),
     ("energy_yesterday_acs", "energy_yesterday_acs", "yesterday", "acs_kwh"),
     ("energy_yesterday_heating", "energy_yesterday_heating", "yesterday", "heating_kwh"),
@@ -57,7 +60,12 @@ SENSORS: tuple[IConnectSensorDescription, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        value_fn=lambda d: _num(d.get("tempsondaexterior")),
+        # 0.0 with raw 0x0000 is typically "no probe" on this line — treat as missing
+        value_fn=lambda d: (
+            None
+            if (v := _num(d.get("tempsondaexterior"))) in (None, 0.0)
+            else v
+        ),
     ),
     IConnectSensorDescription(
         key="temprealacs",
@@ -198,7 +206,8 @@ class IConnectSensor(CoordinatorEntity[IConnectCoordinator], SensorEntity):
         if desc.alarm_field:
             info = lookup_alarm(self._boiler_model, raw)
             if info is None:
-                return None
+                # Idle / code 0 → show 0 instead of unknown
+                return 0
             return info["display"]
         return raw
 

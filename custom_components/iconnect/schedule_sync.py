@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import time
 from typing import Any
 
 from homeassistant.const import EVENT_STATE_CHANGED
@@ -21,6 +20,7 @@ from .schedule_format import (
     empty_ha_week,
     ha_to_domusa,
     heating_program_type,
+    normalize_ha_time_str,
     schedule_fingerprint,
 )
 
@@ -116,22 +116,6 @@ async def _ws_call(
     if conn.error:
         raise HomeAssistantError(f"Schedule WS {command}: {conn.error[1]}")
     return conn.result
-
-
-def _time_to_ha_str(value: Any) -> str:
-    if isinstance(value, time):
-        if value == time.max or (
-            value.hour == 23 and value.minute == 59 and value.second == 59
-        ):
-            return "24:00:00"
-        return f"{value.hour:02d}:{value.minute:02d}:00"
-    text = str(value)
-    if text.startswith("24:") or text.startswith("23:59:59"):
-        return "24:00:00"
-    parts = text.split(":")
-    if len(parts) >= 2:
-        return f"{int(parts[0]):02d}:{int(parts[1]):02d}:00"
-    return text
 
 
 class IConnectScheduleSync:
@@ -299,7 +283,7 @@ class IConnectScheduleSync:
         for schedule_id in (self.acs_schedule_id, self.heat_schedule_id):
             if not schedule_id:
                 continue
-            entry = self._registry_entry_for_schedule(schedule_id)
+            entry = self._schedule_registry_entry(schedule_id)
             if entry is None:
                 _LOGGER.debug("Schedule %s not in entity registry", schedule_id)
                 continue
@@ -336,13 +320,10 @@ class IConnectScheduleSync:
         return await self._async_create_helper(name, empty_ha_week())
 
     def _schedule_id_exists(self, schedule_id: str) -> bool:
-        if self._find_schedule_entity(schedule_id) is not None:
-            return True
-        registry = er.async_get(self.hass)
-        for entry in registry.entities.values():
-            if entry.domain == "schedule" and entry.unique_id == schedule_id:
-                return True
-        return False
+        return (
+            self._find_schedule_entity(schedule_id) is not None
+            or self._schedule_registry_entry(schedule_id) is not None
+        )
 
     def _find_id_by_name(self, name: str) -> str | None:
         """Match an existing helper by entity name / registry name."""
@@ -400,6 +381,16 @@ class IConnectScheduleSync:
         _LOGGER.info("Created schedule helper %s (%s)", name, item_id)
         return item_id
 
+    def _schedule_registry_entry(self, schedule_id: str) -> Any | None:
+        registry = er.async_get(self.hass)
+        entry = registry.async_get(f"schedule.{schedule_id}")
+        if entry is not None:
+            return entry
+        for entity in registry.entities.values():
+            if entity.domain == "schedule" and entity.unique_id == schedule_id:
+                return entity
+        return None
+
     def _find_schedule_entity(self, schedule_id: str) -> Any | None:
         component = self.hass.data.get(DATA_INSTANCES, {}).get("schedule")
         if component is None:
@@ -407,11 +398,10 @@ class IConnectScheduleSync:
         entity = component.get_entity(f"schedule.{schedule_id}")
         if entity is not None:
             return entity
-        registry = er.async_get(self.hass)
-        for entry in registry.entities.values():
-            if entry.domain == "schedule" and entry.unique_id == schedule_id:
-                return component.get_entity(entry.entity_id)
-        return None
+        entry = self._schedule_registry_entry(schedule_id)
+        if entry is None:
+            return None
+        return component.get_entity(entry.entity_id)
 
     async def _async_update_helper(
         self, schedule_id: str, name: str, week: dict[str, list[dict[str, str]]]
@@ -444,8 +434,8 @@ class IConnectScheduleSync:
             for period in week.get(day) or []:
                 fixed.append(
                     {
-                        "from": _time_to_ha_str(period["from"]),
-                        "to": _time_to_ha_str(period["to"]),
+                        "from": normalize_ha_time_str(period["from"]),
+                        "to": normalize_ha_time_str(period["to"]),
                     }
                 )
             normalized[day] = fixed
@@ -469,62 +459,47 @@ class IConnectScheduleSync:
         programs = config_caldera.get("programaciones") or {}
         heat_type = heating_program_type(config_caldera)
 
-        ha_acs_from_domusa = domusa_to_ha(programs.get("ACS"))
-        ha_heat_from_domusa = domusa_to_ha(programs.get(heat_type))
-        fp_domusa_acs = schedule_fingerprint(ha_acs_from_domusa)
-        fp_domusa_heat = schedule_fingerprint(ha_heat_from_domusa)
+        await self._async_sync_one(
+            schedule_id=self.acs_schedule_id,
+            name=self._acs_name,
+            program_type="ACS",
+            domusa_week=programs.get("ACS"),
+            which="acs",
+        )
+        await self._async_sync_one(
+            schedule_id=self.heat_schedule_id,
+            name=self._heat_name,
+            program_type=heat_type,
+            domusa_week=programs.get(heat_type),
+            which="heat",
+        )
 
-        ha_acs = await self.async_get_ha_week(self.acs_schedule_id)
-        ha_heat = await self.async_get_ha_week(self.heat_schedule_id)
-        fp_ha_acs = schedule_fingerprint(ha_acs)
-        fp_ha_heat = schedule_fingerprint(ha_heat)
+    async def _async_sync_one(
+        self,
+        *,
+        schedule_id: str,
+        name: str,
+        program_type: str,
+        domusa_week: Any,
+        which: str,
+    ) -> None:
+        ha_from_domusa = domusa_to_ha(domusa_week)
+        fp_domusa = schedule_fingerprint(ha_from_domusa)
+        ha_week = await self.async_get_ha_week(schedule_id)
+        fp_ha = schedule_fingerprint(ha_week)
+        last_fp = self._last_acs_fp if which == "acs" else self._last_heat_fp
 
-        # First run: seed helpers from Domusa.
-        if self._last_acs_fp is None:
-            await self._pull_one(
-                self.acs_schedule_id,
-                self._acs_name,
-                ha_acs_from_domusa,
-                fp_domusa_acs,
-                "acs",
-            )
-        # HA edited since last sync → push (do not overwrite local edits).
-        elif fp_ha_acs != self._last_acs_fp:
-            if fp_ha_acs != fp_domusa_acs:
-                await self._push_one("ACS", ha_acs, fp_ha_acs, "acs")
+        if last_fp is None:
+            await self._pull_one(schedule_id, name, ha_from_domusa, fp_domusa, which)
+        elif fp_ha != last_fp:
+            if fp_ha != fp_domusa:
+                await self._push_one(program_type, ha_week, fp_ha, which)
+            elif which == "acs":
+                self._last_acs_fp = fp_ha
             else:
-                self._last_acs_fp = fp_ha_acs
-        # Domusa edited (app) → pull into HA.
-        elif fp_domusa_acs != self._last_acs_fp:
-            await self._pull_one(
-                self.acs_schedule_id,
-                self._acs_name,
-                ha_acs_from_domusa,
-                fp_domusa_acs,
-                "acs",
-            )
-
-        if self._last_heat_fp is None:
-            await self._pull_one(
-                self.heat_schedule_id,
-                self._heat_name,
-                ha_heat_from_domusa,
-                fp_domusa_heat,
-                "heat",
-            )
-        elif fp_ha_heat != self._last_heat_fp:
-            if fp_ha_heat != fp_domusa_heat:
-                await self._push_one(heat_type, ha_heat, fp_ha_heat, "heat")
-            else:
-                self._last_heat_fp = fp_ha_heat
-        elif fp_domusa_heat != self._last_heat_fp:
-            await self._pull_one(
-                self.heat_schedule_id,
-                self._heat_name,
-                ha_heat_from_domusa,
-                fp_domusa_heat,
-                "heat",
-            )
+                self._last_heat_fp = fp_ha
+        elif fp_domusa != last_fp:
+            await self._pull_one(schedule_id, name, ha_from_domusa, fp_domusa, which)
 
     async def _pull_one(
         self,
