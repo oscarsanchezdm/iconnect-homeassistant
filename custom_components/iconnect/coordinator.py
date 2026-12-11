@@ -159,7 +159,7 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER.error("iConnect re-login failed: %s", err)
             return False
         self._persist_tokens()
-        _LOGGER.info("iConnect sessió recuperada (re-login)")
+        _LOGGER.info("iConnect session recovered (re-login)")
         return True
 
     async def _async_update_data(self) -> dict[str, Any]:
@@ -169,7 +169,7 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 data = await self._fetch_all()
                 if self._failed_polls:
                     _LOGGER.info(
-                        "iConnect poll recuperat després de %s cicles fallits",
+                        "iConnect poll recovered after %s failed cycles",
                         self._failed_polls,
                     )
                 return data
@@ -207,8 +207,8 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
             if self._failed_polls < MAX_STALE_POLLS and stale_age <= STALE_MAX_AGE:
                 _LOGGER.warning(
-                    "iConnect poll failed (%s/%s, dades de fa %s): %s; "
-                    "mantenint últims valors un cicle",
+                    "iConnect poll failed (%s/%s, data age %s): %s; "
+                    "keeping last values for one cycle",
                     self._failed_polls,
                     MAX_STALE_POLLS,
                     stale_age,
@@ -216,13 +216,13 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 )
                 return self.data
             _LOGGER.error(
-                "iConnect sense dades des de fa %s — entitats no disponibles. "
-                "Últim error: %s",
+                "iConnect has had no data for %s — entities unavailable. "
+                "Last error: %s",
                 stale_age,
                 last_err,
             )
             raise UpdateFailed(
-                f"iConnect sense dades des de fa {stale_age}. Últim error: {last_err}"
+                f"iConnect has had no data for {stale_age}. Last error: {last_err}"
             ) from last_err
 
         raise UpdateFailed(f"iConnect poll failed: {last_err}") from last_err
@@ -331,8 +331,8 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             ):
                 self._stale_warning_emitted = True
                 _LOGGER.warning(
-                    "iConnect mateix unixtime (%s) des de fa %s "
-                    "(edat cloud %s) — possible caldera offline / sense xarxa",
+                    "iConnect same unixtime (%s) for %s "
+                    "(cloud age %s) — boiler may be offline / unreachable",
                     new_ts,
                     frozen_for,
                     _estado_age(estado),
@@ -343,9 +343,9 @@ class IConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return
 
         msg = (
-            f"Estat de la caldera congelat des de fa {frozen_for} "
-            f"(unixtime={new_ts}, edat cloud={_estado_age(estado)}). "
-            "Comprova Wi‑Fi / router."
+            f"Boiler state frozen for {frozen_for} "
+            f"(unixtime={new_ts}, cloud age={_estado_age(estado)}). "
+            "Check Wi‑Fi / router."
         )
         _LOGGER.error("iConnect %s", msg)
         raise IConnectStaleEstado(msg)

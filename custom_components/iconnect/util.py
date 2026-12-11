@@ -73,7 +73,7 @@ def api_error(err: IConnectApiError) -> HomeAssistantError:
     """Map API errors to a user-facing HomeAssistantError."""
     if err.boiler_busy:
         return HomeAssistantError(
-            "La caldera ha rebutjat l'ordre (554). Tanca l'app iConnect "
-            "del mòbil i torna-ho a provar d'aquí uns segons."
+            "The boiler rejected the command (554). Close the iConnect "
+            "app on your phone and try again in a few seconds."
         )
-    return HomeAssistantError(f"Error iConnect: {err}")
+    return HomeAssistantError(f"iConnect error: {err}")

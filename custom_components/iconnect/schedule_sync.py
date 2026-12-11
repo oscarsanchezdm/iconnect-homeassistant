@@ -87,14 +87,14 @@ async def _ws_call(
     handlers = hass.data.get("websocket_api") or {}
     if command not in handlers:
         raise HomeAssistantError(
-            f"Ordre websocket '{command}' no disponible "
-            "(cal tenir la integració Schedule carregada)."
+            f"Websocket command '{command}' is not available "
+            "(Schedule integration must be loaded)."
         )
     handler, _schema = handlers[command]
     users = await hass.auth.async_get_users()
     admin = next((u for u in users if u.is_admin), None)
     if admin is None:
-        raise HomeAssistantError("Cal un usuari admin per sincronitzar schedules.")
+        raise HomeAssistantError("An admin user is required to sync schedules.")
 
     conn = _WsCapture(admin)
     msg = {"id": 1, "type": command, **payload}
@@ -110,7 +110,7 @@ async def _ws_call(
             await asyncio.wait_for(conn.done.wait(), timeout=timeout)
         except TimeoutError as err:
             raise HomeAssistantError(
-                f"Schedule WS {command} sense resposta (timeout {timeout}s)"
+                f"Schedule WS {command} no response (timeout {timeout}s)"
             ) from err
 
     if conn.error:
@@ -150,7 +150,7 @@ class IConnectScheduleSync:
 
     @property
     def _heat_name(self) -> str:
-        return f"iConnect Calefacció ({self.alias})"
+        return f"iConnect Heating ({self.alias})"
 
     async def async_setup(self) -> dict[str, str]:
         """Ensure helpers exist; return schedule storage ids."""
@@ -369,13 +369,13 @@ class IConnectScheduleSync:
             recovered = self._find_id_by_name(name)
             if recovered:
                 _LOGGER.warning(
-                    "schedule/create no va retornar id; reutilitzant %s (%s)",
+                    "schedule/create returned no id; reusing %s (%s)",
                     name,
                     recovered,
                 )
                 return recovered
             raise HomeAssistantError(
-                f"schedule/create no ha retornat un item vàlid per '{name}': {item!r}"
+                f"schedule/create did not return a valid item for '{name}': {item!r}"
             )
         item_id = item["id"]
         _LOGGER.info("Created schedule helper %s (%s)", name, item_id)

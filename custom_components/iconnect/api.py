@@ -281,8 +281,8 @@ class IConnectApi:
                         min(attempt, len(_WRITE_RETRY_DELAYS) - 1)
                     ]
                     _LOGGER.warning(
-                        "iConnect 554 (caldera ocupada/rebutjada) a %s — "
-                        "reintent %s/%s en %.1fs. Tanca l'app del mòbil si està oberta.",
+                        "iConnect 554 (boiler busy/rejected) on %s — "
+                        "retry %s/%s in %.1fs. Close the phone app if it is open.",
                         path,
                         attempt + 1,
                         _WRITE_RETRIES,

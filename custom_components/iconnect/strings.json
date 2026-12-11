@@ -3,61 +3,61 @@
     "step": {
       "user": {
         "title": "Domusa iConnect",
-        "description": "Tria si vols llegir la caldera pel MQTT local (decoder) o pel núvol iConnect.",
+        "description": "Choose whether to read the boiler via local MQTT (decoder) or the iConnect cloud.",
         "data": {
-          "connection": "Connexió"
+          "connection": "Connection"
         }
       },
       "local": {
-        "title": "MQTT local",
-        "description": "Cal tenir la integració MQTT d'HA apuntant al broker on publica el decoder (topics domusa/#).",
+        "title": "Local MQTT",
+        "description": "Home Assistant's MQTT integration must point at the broker where the decoder publishes (domusa/# topics).",
         "data": {
-          "alias": "Nom",
-          "mqtt_prefix": "Prefix MQTT",
+          "alias": "Name",
+          "mqtt_prefix": "MQTT prefix",
           "boiler_model": "Model"
         }
       },
       "cloud": {
-        "title": "Núvol iConnect",
-        "description": "Credencials de l'app iConnect (API Azure).",
+        "title": "iConnect cloud",
+        "description": "Credentials from the iConnect app (Azure API).",
         "data": {
-          "username": "Usuari / email",
-          "password": "Contrasenya"
+          "username": "Username / email",
+          "password": "Password"
         }
       },
       "boiler": {
-        "title": "Caldera",
+        "title": "Boiler",
         "data": {
-          "boiler_id": "Caldera"
+          "boiler_id": "Boiler"
         }
       },
       "model": {
         "title": "Model",
-        "description": "Per traduir els codis d'alarma (E-xx). {hint}",
+        "description": "Used to translate alarm codes (E-xx). {hint}",
         "data": {
           "boiler_model": "Model"
         }
       }
     },
     "error": {
-      "invalid_auth": "Usuari o contrasenya incorrectes",
-      "cannot_connect": "No s'ha pogut connectar a iConnect",
-      "no_boilers": "Aquest compte no té cap caldera",
-      "mqtt_not_connected": "La integració MQTT d'HA no està connectada"
+      "invalid_auth": "Invalid username or password",
+      "cannot_connect": "Could not connect to iConnect",
+      "no_boilers": "This account has no boilers",
+      "mqtt_not_connected": "Home Assistant MQTT integration is not connected"
     },
     "abort": {
-      "already_configured": "Aquesta caldera ja està configurada"
+      "already_configured": "This boiler is already configured"
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Opcions",
-        "description": "Mode de connexió, interval i model (textos d'alarma).",
+        "title": "Options",
+        "description": "Connection mode, poll interval, and model (alarm texts).",
         "data": {
-          "connection": "Connexió",
-          "mqtt_prefix": "Prefix MQTT",
-          "scan_interval": "Interval (segons)",
+          "connection": "Connection",
+          "mqtt_prefix": "MQTT prefix",
+          "scan_interval": "Interval (seconds)",
           "boiler_model": "Model"
         }
       }
@@ -66,80 +66,80 @@
   "entity": {
     "climate": {
       "acs": {
-        "name": "ACS",
+        "name": "DHW",
         "state": {
-          "off": "Apagat",
+          "off": "Off",
           "heat": "Plus",
           "auto": "Eco"
         },
         "state_attributes": {
           "preset_mode": {
             "state": {
-              "home": "Programa",
+              "home": "Program",
               "comfort": "Manual"
             }
           }
         }
       },
       "heating_cd": {
-        "name": "Calefacció",
+        "name": "Heating",
         "state": {
-          "off": "Apagat",
-          "heat": "Confort",
-          "auto": "Reduït"
+          "off": "Off",
+          "heat": "Comfort",
+          "auto": "Reduced"
         },
         "state_attributes": {
           "preset_mode": {
             "state": {
-              "home": "Programa",
+              "home": "Program",
               "comfort": "Manual"
             }
           }
         }
       },
       "heating_cm1": {
-        "name": "Calefacció mescla 1",
+        "name": "Mixed heating 1",
         "state": {
-          "off": "Apagat",
-          "heat": "Confort",
-          "auto": "Reduït"
+          "off": "Off",
+          "heat": "Comfort",
+          "auto": "Reduced"
         },
         "state_attributes": {
           "preset_mode": {
             "state": {
-              "home": "Programa",
+              "home": "Program",
               "comfort": "Manual"
             }
           }
         }
       },
       "heating_cm2": {
-        "name": "Calefacció mescla 2",
+        "name": "Mixed heating 2",
         "state": {
-          "off": "Apagat",
-          "heat": "Confort",
-          "auto": "Reduït"
+          "off": "Off",
+          "heat": "Comfort",
+          "auto": "Reduced"
         },
         "state_attributes": {
           "preset_mode": {
             "state": {
-              "home": "Programa",
+              "home": "Program",
               "comfort": "Manual"
             }
           }
         }
       },
       "heating_named": {
-        "name": "Calefacció ({name})",
+        "name": "Heating ({name})",
         "state": {
-          "off": "Apagat",
-          "heat": "Confort",
-          "auto": "Reduït"
+          "off": "Off",
+          "heat": "Comfort",
+          "auto": "Reduced"
         },
         "state_attributes": {
           "preset_mode": {
             "state": {
-              "home": "Programa",
+              "home": "Program",
               "comfort": "Manual"
             }
           }
@@ -148,98 +148,98 @@
     },
     "number": {
       "heating_flow_setpoint": {
-        "name": "Consigna impuls"
+        "name": "Flow setpoint"
       }
     },
     "select": {
       "mode_funcionament": {
         "name": "Mode",
         "state": {
-          "boiler_off": "Apagat",
-          "heating_only": "Només calefacció",
-          "winter": "Hivern",
-          "summer": "Estiu (ACS)"
+          "boiler_off": "Off",
+          "heating_only": "Heating only",
+          "winter": "Winter",
+          "summer": "Summer (DHW)"
         }
       }
     },
     "sensor": {
       "outdoor_temperature": {
-        "name": "Temperatura exterior"
+        "name": "Outdoor temperature"
       },
       "acs_water_temperature": {
-        "name": "Temperatura aigua ACS"
+        "name": "DHW water temperature"
       },
       "boiler_temperature": {
-        "name": "Temperatura caldera"
+        "name": "Boiler temperature"
       },
       "water_pressure": {
-        "name": "Pressió aigua"
+        "name": "Water pressure"
       },
       "pellets_consumed": {
-        "name": "Pellets consumits"
+        "name": "Pellets consumed"
       },
       "error_code": {
-        "name": "Codi error"
+        "name": "Error code"
       },
       "warning_code": {
-        "name": "Codi warning"
+        "name": "Warning code"
       },
       "control_state": {
-        "name": "Estat control"
+        "name": "Control state"
       },
       "ash_pan_level": {
-        "name": "Nivell cendrer"
+        "name": "Ash pan level"
       },
       "burner_hours": {
-        "name": "Hores cremador"
+        "name": "Burner hours"
       },
       "energy_today": {
-        "name": "Energia avui"
+        "name": "Energy today"
       },
       "energy_today_acs": {
-        "name": "Energia avui ACS"
+        "name": "Energy today DHW"
       },
       "energy_today_heating": {
-        "name": "Energia avui calefacció"
+        "name": "Energy today heating"
       },
       "energy_yesterday": {
-        "name": "Energia ahir"
+        "name": "Energy yesterday"
       }
     },
     "binary_sensor": {
       "burner": {
-        "name": "Cremador"
+        "name": "Burner"
       },
       "boiler_on": {
-        "name": "Caldera encesa"
+        "name": "Boiler on"
       },
       "acs_demand": {
-        "name": "Demanda ACS"
+        "name": "DHW demand"
       },
       "heating_demand": {
-        "name": "Demanda calefacció"
+        "name": "Heating demand"
       },
       "frost_protection": {
-        "name": "Antigel"
+        "name": "Frost protection"
       },
       "alarm": {
-        "name": "Alarma"
+        "name": "Alarm"
       }
     },
     "button": {
       "reset_pellets_consumed": {
-        "name": "Restablir pellets consumits"
+        "name": "Reset pellets consumed"
       }
     }
   },
   "services": {
     "pull_schedules": {
-      "name": "Baixar horaris",
-      "description": "Copia els programes de la caldera als Schedule d'HA."
+      "name": "Pull schedules",
+      "description": "Copy boiler programs into Home Assistant Schedule helpers."
     },
     "push_schedules": {
-      "name": "Pujar horaris",
-      "description": "Envia els Schedule d'HA a Domusa."
+      "name": "Push schedules",
+      "description": "Send Home Assistant Schedule helpers to Domusa."
     }
   }
 }

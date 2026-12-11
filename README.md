@@ -1,5 +1,133 @@
 # Domusa iConnect for Home Assistant
 
+Custom integration to control **Domusa Teknik** boilers with an **iConnect** module from Home Assistant.
+
+## Connection modes
+
+| Mode | Read | Write | When to use |
+|------|------|-------|-------------|
+| **iConnect cloud** | Yes | Yes (Domusa REST API) | While Domusa’s cloud is still online |
+| **Local MQTT** | Yes | **No** (read-only) | Cloud independence / when the cloud fails |
+
+The boiler Wi‑Fi module (ESP32 / Azure IoT) **does not expose a local HTTP API**. In local mode we emulate Azure DPS + IoT Hub with our own MQTT broker and decoder; telemetry arrives, but **commands are not applied yet**.
+
+## Installation
+
+1. Copy `custom_components/iconnect` into your Home Assistant `config/custom_components/`.
+2. Restart Home Assistant.
+3. **Settings → Devices & services → Add integration → Domusa iConnect**.
+4. Choose **Cloud** or **Local MQTT**.
+5. Local mode: Home Assistant’s MQTT integration must point at the broker where the decoder publishes (`domusa/#`).
+6. Pick the boiler model (alarm text mapping).
+
+You can change mode and poll interval in the integration options.
+
+## What you get
+
+- **Climate** for DHW (ACS) and heating
+- Flow setpoint and operating mode (off / heating only / winter / summer)
+- Sensors (temperatures, pressure, pellets, ash pan, errors…)
+- Binary sensors (burner, demands, frost protection, alarm)
+- Button to reset the pellet counter
+- Schedule sync with *Schedule helpers* (**cloud mode only**)
+
+In cloud mode Domusa often refreshes `unixtime` only about every ~20 minutes; the integration tolerates that before marking entities unavailable.
+
+## Local MQTT (read-only): what works
+
+Deployment is documented under **[`local-mqtt-stack/`](local-mqtt-stack/)**: TLS proxy + DPS/IoT Hub responder + Mosquitto (e.g. on a Proxmox LXC).
+
+The boiler:
+
+1. Resolves DNS to your host (`ic-iot-hub.azure-devices.net` / DPS).
+2. Connects with TLS to `:8883` (**no client certificate**; a self-signed server cert from install is enough).
+3. Completes emulated DPS → IoT Hub.
+4. Publishes hex frames to `devices/<id>/messages/events/` (types `01` ESTADO_R, `03` CONFIG_R, `06` CONTADORES_R…).
+5. The decoder republishes to `domusa/#` for Home Assistant.
+
+**Read: OK.** Temperatures, modes, pressure, etc. arrive locally. Domusa certificates are **not** published in this repo.
+
+## Local MQTT: what is missing for writes
+
+iConnect app commands **do not go over MQTT from the phone**. The app calls `PUT /v2/calderas/{id}/estado` (and related endpoints) on Domusa’s Azure API. The **private backend** turns that JSON patch into a **cloud-to-device (C2D)** MQTT message to the boiler.
+
+### What we already know
+
+- The boiler subscribes to:
+  - `devices/<id>/messages/devicebound/#`
+  - `$iothub/twin/res/#`
+  - `$iothub/twin/PATCH/properties/desired/#`
+  - `$iothub/methods/POST/#`
+- Twin desired and direct methods **do not** change boiler mode (tested).
+- The correct channel is **C2D `devicebound`**.
+- Real Azure captures (TLS record → MQTT size): typical commands ~**163 bytes** of useful MQTT (not a fixed minimum packet).
+- Official `ESTADO_W` (`@domusa/hexframes`, family 1) is a **27-byte** frame, type `0x02`, with fields such as `modofunccaldera`, setpoints, manual/program bits, `E_cManProg*`, etc.
+- We have sent variants that get a boiler PUBACK (MQTT accepts the message) but **no state change** (`work_mode` / sensors do not move).
+
+### What we **do not** have (blocker)
+
+1. The **exact C2D payload** produced by Domusa’s backend (JSON wrapper + hex/`ESTADO_W` + topic property bag).
+2. Possibly **bytes/semantics** inside the frame that firmware validates and we do not reproduce correctly.
+3. **Firmware / client private key** of the ESP module: without that we cannot:
+   - decrypt real Azure C2D beyond TLS metadata, or
+   - emulate the boiler on Azure to sniff cleartext C2D when the app sends a command.
+
+The technician app **iC Config** (`es.domusa.iCConfig`) flashes firmware over **Bluetooth BluFi** from a local file; it does **not** contain OTA URLs or the module binary.
+
+### How you can help
+
+If you have a Domusa iConnect and want to collaborate:
+
+- **Cleartext C2D capture** (module UART while receiving a cloud command, or firmware/NVS dump with the client key).
+- **Firmware** of the Wi‑Fi module (binary used by a technician with iC Config).
+- Any internal docs / MQTT traces of the `PUT /estado` → Azure C2D path.
+- Confirmation on other models/families whether C2D is raw `02…`, JSON `{"frame":…}`, or another wrapper.
+
+Open an *issue* with captures (C2D PUBLISH hex + full topic; avoid account secrets if possible).
+
+## Local architecture (reference)
+
+```text
+Boiler ESP32  --TLS MQTT-->  TLS proxy :8883  -->  Mosquitto :8884
+                                ^                      |
+                                |                      v
+                         DNS override           dps-responder
+                         (DPS + IoT Hub)        (decode → domusa/#)
+                                                       |
+                                                       v
+                                                Home Assistant
+```
+
+Example Azure client / device id: the module `registrationId` (certificate CN).
+
+## Services
+
+| Service | Description |
+|---------|-------------|
+| `iconnect.pull_schedules` | Pull Domusa schedules → HA Schedule (cloud) |
+| `iconnect.push_schedules` | Push HA Schedule → Domusa (cloud) |
+
+## Cloud API smoke test (optional)
+
+```bash
+pip3 install aiohttp
+python3 scripts/test_iconnect_api.py YOUR_USER YOUR_PASSWORD
+```
+
+## Notes
+
+- Not an official Domusa integration.
+- Cloud mode depends on Domusa’s Azure service (shutdown has been announced; that is why the local path is prioritized).
+- Local mode: **read-only** until the write C2D format is solved.
+
+## License
+
+Personal / community use. No warranty.
+
+---
+
+# Domusa iConnect per a Home Assistant *(català)*
+
 Integració personalitzada per controlar calderes **Domusa Teknik** amb mòdul **iConnect** des de Home Assistant.
 
 ## Modes de connexió
@@ -33,72 +161,9 @@ Pots canviar mode i interval a les opcions de la integració.
 
 En mode núvol, Domusa sovint només renova el `unixtime` de l’estat cada ~20 min; la integració ho tolera abans de marcar entitats com a no disponibles.
 
-## MQTT local (read-only): què funciona
+## MQTT local (read-only)
 
-El desplegament està documentat a **[`local-mqtt-stack/`](local-mqtt-stack/)**: proxy TLS + responedor DPS/IoT Hub + Mosquitto (p.ex. a un LXC).
-
-La caldera:
-
-1. Resol DNS cap al teu host (`ic-iot-hub.azure-devices.net` / DPS).
-2. Connecta per TLS a `:8883` (**sense certificat client**; basta un server cert autofirmat generat a la instal·lació).
-3. Completa DPS → IoT Hub emulat.
-4. Publica frames hex a `devices/<id>/messages/events/` (tipus `01` ESTADO_R, `03` CONFIG_R, `06` CONTADORES_R…).
-5. El decoder els publica a `domusa/#` per a Home Assistant.
-
-**Lectura: OK.** Temperatures, modes, pressió, etc. arriben en local. No es publiquen certificats Domusa al repositori.
-
-## MQTT local: què falta perquè l’escriptura funcioni
-
-Les ordres de l’app iConnect **no van per MQTT des del mòbil**. L’app fa `PUT /v2/calderas/{id}/estado` (i endpoints relacionats) a l’API Azure de Domusa. El **backend privat** converteix aquest patch JSON en un missatge **cloud-to-device (C2D)** cap a la caldera.
-
-### El que ja sabem
-
-- La caldera se subscriu a:
-  - `devices/<id>/messages/devicebound/#`
-  - `$iothub/twin/res/#`
-  - `$iothub/twin/PATCH/properties/desired/#`
-  - `$iothub/methods/POST/#`
-- Twin desired i direct methods **no canvien** el mode de la caldera (provat).
-- El canal correcte és **C2D `devicebound`**.
-- Captures reals Azure (TLS record → mida MQTT): ordres típiques ~**163 bytes** MQTT útils (no un paquet fix mínim).
-- L’`ESTADO_W` oficial (`@domusa/hexframes`, família 1) és un frame **27 bytes**, tipus `0x02`, amb camps com `modofunccaldera`, consignes, bits manual/programa, `E_cManProg*`, etc.
-- Hem enviat variants amb PUBACK de la caldera (MQTT accepta el missatge) però **sense canvi d’estat** (`work_mode` / sensors no es mouen).
-
-### El que **no** tenim (bloqueig)
-
-1. **El payload C2D exacte** que genera el backend Domusa (embolcall JSON + hex/`ESTADO_W` + property bag del topic).
-2. Possiblement **bytes/semàntica** dins del frame que el firmware valida i nosaltres no reproduïm bé.
-3. **Firmware / clau privada del client** del mòdul ESP: sense això no podem:
-   - desencriptar C2D reals d’Azure més enllà de metadades TLS, ni
-   - emular la caldera a Azure per esnifar el C2D en clar quan l’app envia una ordre.
-
-L’app tècnica **iC Config** (`es.domusa.iCConfig`) flasheja firmware per **Bluetooth BluFi** amb un fitxer local; **no** conté URLs d’OTA ni el binari del mòdul.
-
-### Com pots ajudar
-
-Si tens una Domusa iConnect i vols col·laborar:
-
-- **Captura C2D en clar** (UART del mòdul mentre reps una ordre del núvol, o dump de firmware/NVS amb la clau client).
-- **Firmware** del mòdul Wi‑Fi (binari que usi un tècnic amb iC Config).
-- Qualsevol documentació interna / traces MQTT del camí `PUT /estado` → Azure C2D.
-- Confirmació en altres models/famílies de si el C2D és raw `02…`, JSON `{"frame":…}`, o un altre embolcall.
-
-Obre un *issue* amb captures (hex del PUBLISH C2D + topic complet, sense secrets de compte si pots evitar-ho).
-
-## Arquitectura local (referència)
-
-```text
-Caldera ESP32  --mTLS MQTT-->  proxy TLS :8883  -->  Mosquitto :8884
-                                      ^                    |
-                                      |                    v
-                               DNS override         dps-responder
-                               (DPS + IoT Hub)      (decode → domusa/#)
-                                                           |
-                                                           v
-                                                    Home Assistant
-```
-
-Device ID d’exemple / client Azure: el `registrationId` del mòdul (CN del certificat).
+Vegeu **[`local-mqtt-stack/`](local-mqtt-stack/)** (proxy TLS + responedor DPS/IoT Hub + Mosquitto). **Lectura OK**; certificats Domusa no es publiquen al repo. **Escriptura** bloquejada pel payload C2D exacte del backend Domusa (cal UART / firmware / clau client).
 
 ## Serveis
 
@@ -107,19 +172,8 @@ Device ID d’exemple / client Azure: el `registrationId` del mòdul (CN del cer
 | `iconnect.pull_schedules` | Baixa horaris Domusa → Schedule HA (núvol) |
 | `iconnect.push_schedules` | Puja Schedule HA → Domusa (núvol) |
 
-## Prova de l’API núvol (opcional)
-
-```bash
-pip3 install aiohttp
-python3 scripts/test_iconnect_api.py TEU_USUARI TEUA_CONTRASENYA
-```
-
 ## Notes
 
 - No és una integració oficial de Domusa.
-- Mode núvol depèn del servei Azure de Domusa (han anunciat el tancament; per això prioritzem el camí local).
-- Mode local: **només lectura** fins que algú resolgui el format C2D d’escriptura.
-
-## Llicència
-
-Ús personal / comunitari. Sense garantia.
+- Mode local: **només lectura** fins que es resolgui el format C2D d’escriptura.
+- Ús personal / comunitari. Sense garantia.
