@@ -196,7 +196,7 @@ class IConnectAcsClimate(
 
     def _in_program_from_estado(self) -> bool:
         """Weekly schedule active (modomanualacs=0), even when ACS circuit is off."""
-        return self._estado().get("modomanualacs") not in (True, 1, "1")
+        return not truthy(self._estado().get("modomanualacs"))
 
     def _refresh_acs_memory(self) -> None:
         """Snapshot Manual/Programa while ACS is (or was) active."""
@@ -239,9 +239,9 @@ class IConnectAcsClimate(
     def _eco_plus_level(self) -> int:
         """0=off, 1=eco, 2=plus (modotermoacs / m_ecodx / m_plusdx)."""
         e = self._estado()
-        if e.get("m_plusdx") in (True, 1, "1"):
+        if truthy(e.get("m_plusdx")):
             return 2
-        if e.get("m_ecodx") in (True, 1, "1"):
+        if truthy(e.get("m_ecodx")):
             return 1
         try:
             level = int(e.get("modotermoacs", 0))
@@ -463,10 +463,13 @@ class IConnectAcsClimate(
                     {"programacion": "ACS", "modoSeleccion": "termostato2"},
                 )
             else:
-                # App: only setModoPrograma(false); Eco/Plus stays from schedule.
+                # Leave program, then lock current Eco/Plus into manual (same bits
+                # as the schedule on familia 1, but setTempManual makes intent explicit).
                 await self._async_ensure_acs_circuit()
-                await self._async_leave_program_if_needed()
                 level = self._eco_plus_level()
+                await self._async_leave_program_if_needed()
+                if level in (1, 2):
+                    await self._async_set_eco_plus(level)
                 if level == 2:
                     self._optimistic_hvac = HVACMode.HEAT
                 elif level == 1:
@@ -703,6 +706,9 @@ class IConnectZoneClimate(
             "thermostat_mode": self._is_thermostat_mode,
             "manual_mode": truthy(e.get(f["manual"])),
             "comfort": self._is_comfort(),
+            # Raw Domusa bits — useful when Manual and Programa disagree.
+            "program_comfort": truthy(e.get(f["comfort"])),
+            "manual_comfort": truthy(e.get(f["manual_comfort"])),
             "mmp_active": mmp is not None,
             "mmp_seconds": mmp,
             "thermo_contact": truthy(e.get(f["thermo_contact"])),
@@ -729,13 +735,44 @@ class IConnectZoneClimate(
             await self._api.async_set_temp_manual(self._bid, self._zone, payload)
 
     async def _async_leave_program(self) -> None:
+        """Switch to Manual and seed manual confort/temp from the active profile.
+
+        Domusa ``setModoPrograma(false)`` only flips ``modomanual*``. It does
+        **not** copy ``modoconfort*`` → ``modomanualconfort*``, so HA can show
+        Confort while the schedule fringe (and often the app dial) was Reduït.
+        """
         if not self._in_program and not self._in_mmp:
             return
+        # Capture profile before the write — after leave, schedule bit may lag.
+        if self._in_mmp:
+            seed_comfort = truthy(self._estado().get(self._fields["manual_comfort"]))
+        else:
+            seed_comfort = truthy(self._estado().get(self._fields["comfort"]))
+        seed_temp = valid_temp(
+            self._estado().get(self._fields["target"]), lo=5, hi=40
+        )
         await self._api.async_set_modo_programa(
             self._bid,
             self._zone,
             {"programacion": False, "modoSeleccion": self._modo_seleccion()},
         )
+        await asyncio.sleep(LEAVE_PROGRAM_DELAY)
+        if self._is_thermostat_mode:
+            await self._api.async_set_temp_manual(
+                self._bid,
+                self._zone,
+                {
+                    "modoSeleccion": "termostato",
+                    "modoConfort": bool(seed_comfort),
+                },
+            )
+        elif seed_temp is not None:
+            await self._api.async_set_temp_manual(
+                self._bid,
+                self._zone,
+                {"modoSeleccion": "temp", "tempConsigna": float(seed_temp)},
+            )
+        self._optimistic_hvac = HVACMode.HEAT if seed_comfort else HVACMode.AUTO
 
     async def _async_enter_program(self) -> None:
         # Also cancels an active MMP (same as tapping the app timer X).
