@@ -35,15 +35,17 @@ En mode núvol, Domusa sovint només renova el `unixtime` de l’estat cada ~20 
 
 ## MQTT local (read-only): què funciona
 
-Amb un proxy TLS + responedor DPS/IoT Hub locals (p.ex. a un LXC), la caldera:
+El desplegament està documentat a **[`local-mqtt-stack/`](local-mqtt-stack/)**: proxy TLS + responedor DPS/IoT Hub + Mosquitto (p.ex. a un LXC).
 
-1. Resol DNS cap al teu broker (`ic-iot-hub.azure-devices.net` / DPS).
-2. Fa mTLS amb el certificat client Domusa (`O=DOMUSA_TEKNIK`).
-3. Completa DPS → IoT Hub.
+La caldera:
+
+1. Resol DNS cap al teu host (`ic-iot-hub.azure-devices.net` / DPS).
+2. Connecta per TLS a `:8883` (**sense certificat client**; basta un server cert autofirmat generat a la instal·lació).
+3. Completa DPS → IoT Hub emulat.
 4. Publica frames hex a `devices/<id>/messages/events/` (tipus `01` ESTADO_R, `03` CONFIG_R, `06` CONTADORES_R…).
 5. El decoder els publica a `domusa/#` per a Home Assistant.
 
-**Lectura: OK.** Temperatures, modes, pressió, etc. arriben en local.
+**Lectura: OK.** Temperatures, modes, pressió, etc. arriben en local. No es publiquen certificats Domusa al repositori.
 
 ## MQTT local: què falta perquè l’escriptura funcioni
 

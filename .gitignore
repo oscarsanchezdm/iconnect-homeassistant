@@ -23,7 +23,11 @@ work/
 .env
 .env.*
 *.pem
+*.key
+*.crt
+*.der
 *.log
+local-mqtt-stack/**/certs/
 
 # Accidental deploy leftovers
 custom_components/root@*/

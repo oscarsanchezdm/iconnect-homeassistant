@@ -1,0 +1,16 @@
+[Unit]
+Description=MQTT TLS handshake logger (Domusa local control)
+After=network.target mosquitto.service
+Wants=mosquitto.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/mqtt-handshake-logger/proxy.py
+Restart=always
+RestartSec=1
+User=root
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
