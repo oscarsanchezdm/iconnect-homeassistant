@@ -2,6 +2,8 @@
 
 Custom integration to control **Domusa Teknik** boilers with an **iConnect** module from Home Assistant.
 
+**Frame byte map (family 1):** see [`docs/frames.md`](docs/frames.md) for ESTADO_R / ESTADO_W offsets and value meanings.
+
 ## Connection modes
 
 | Mode | Read | Write | When to use |
@@ -61,7 +63,7 @@ iConnect app commands **do not go over MQTT from the phone**. The app calls `PUT
 - Twin desired and direct methods **do not** change boiler mode (tested).
 - The correct channel is **C2D `devicebound`**.
 - Real Azure captures (TLS record → MQTT size): typical commands ~**163 bytes** of useful MQTT (not a fixed minimum packet).
-- Official `ESTADO_W` (`@domusa/hexframes`, family 1) is a **27-byte** frame, type `0x02`, with fields such as `modofunccaldera`, setpoints, manual/program bits, `E_cManProg*`, etc.
+- Official `ESTADO_W` (`@domusa/hexframes`, family 1) is a **27-byte** frame, type `0x02`, with fields such as `modofunccaldera`, setpoints, manual/program bits, `E_cManProg*`, etc. Full layout: [`docs/frames.md`](docs/frames.md).
 - We have sent variants that get a boiler PUBACK (MQTT accepts the message) but **no state change** (`work_mode` / sensors do not move).
 
 ### What we **do not** have (blocker)
