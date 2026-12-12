@@ -117,7 +117,7 @@ python3 scripts/test_iconnect_api.py YOUR_USER YOUR_PASSWORD
 ## Notes
 
 - Not an official Domusa integration.
-- Cloud mode depends on Domusa’s Azure service (shutdown has been announced; that is why the local path is prioritized).
+- Cloud mode depends on Domusa’s Azure service.
 - Local mode: **read-only** until the write C2D format is solved.
 
 ## License
