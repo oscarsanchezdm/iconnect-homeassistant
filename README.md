@@ -132,6 +132,8 @@ Personal / community use. No warranty.
 
 Integració personalitzada per controlar calderes **Domusa Teknik** amb mòdul **iConnect** des de Home Assistant.
 
+**Mapa de bytes dels frames (família 1):** [`docs/frames.md`](docs/frames.md) (ESTADO_R / ESTADO_W, valors possibles).
+
 ## Modes de connexió
 
 | Mode | Lectura | Escriptura | Quan fer-lo servir |
