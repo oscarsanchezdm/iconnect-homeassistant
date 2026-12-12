@@ -222,9 +222,7 @@ The mobile app rarely sends raw frames; it sends REST patches. Mapping used by H
 
 ## References
 
-- Source: iConnect APK `@domusa/hexframes` → `PLANTILLA_ESTADO_R` / `PLANTILLA_ESTADO_W` (familia 1).
-- Local decode/encode: [`local-mqtt-stack/opt/dps-responder/responder.py`](../local-mqtt-stack/opt/dps-responder/responder.py).
-- HA climate mapping: [`custom_components/iconnect/climate.py`](../custom_components/iconnect/climate.py).
+- Domusa iConnect Android app (`es.domusa.iconnect`), package `@domusa/hexframes`: `PLANTILLA_ESTADO_R` / `PLANTILLA_ESTADO_W` (familia 1), plus related `BufferSchema` encoders in the same plantillas.
 
 Corrections and captures from other families welcome via GitHub issues.
 
