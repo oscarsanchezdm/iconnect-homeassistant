@@ -1,6 +1,6 @@
 # Domusa iConnect binary frames (family 1)
 
-Byte layout for **familia 1** (e.g. BioClass iC), from Domusa’s `@domusa/hexframes` plantillas in the iConnect app, plus notes from our local decoder.
+Byte layout for **familia 1** (e.g. BioClass iC), from Domusa’s `@domusa/hexframes` plantillas in the iConnect app.
 
 Frames travel as hex inside MQTT JSON, typically:
 
@@ -31,14 +31,12 @@ Endianness for multi-byte integers is **big-endian**. Bit `0` is the least-signi
 |-----------------|------|-----------|-------------|
 | `0x01` | **ESTADO_R** | Boiler → cloud | Live state (temperatures, modes, demands…) |
 | `0x02` | **ESTADO_W** | Cloud → boiler | Write / command (27 bytes) |
-| `0x03` | **CONFIG_R** | Boiler → cloud | Capabilities / config snapshot |
-| `0x06` | **CONTADORES_R** | Boiler → cloud | Counters (burner hours, pellets…) |
 
 ---
 
 ## ESTADO_R (`tipo = 0x01`) — read state
 
-Large status frame (well over 100 bytes on this line). Header + fields used by HA / the app:
+Large status frame (well over 100 bytes on this line).
 
 ### Header
 
@@ -46,8 +44,7 @@ Large status frame (well over 100 bytes on this line). Header + fields used by H
 |--------|------|-------|----------------|
 | 0 | 1 | `tipo` | Always `0x01` |
 | 1 | 5 | `idcaldera` | Boiler id (packed) |
-| 6 | 4 | `unixtime` | Cloud/boiler timestamp ( Domusa often refreshes ~20 min) |
-| 9 | 1 | *(seq / misc in some dumps)* | Local decoder treats byte 9 as sequence |
+| 6 | 4 | `unixtime` | Cloud/boiler timestamp |
 
 ### Temperatures & setpoints
 
@@ -118,7 +115,7 @@ Large status frame (well over 100 bytes on this line). Header + fields used by H
 
 **DHW Eco / Plus / Off (familia 1):**
 
-| Mode | `m_ecodx` | `m_plusdx` | App / HA |
+| Mode | `m_ecodx` | `m_plusdx` | App |
 |------|-----------|------------|----------|
 | Off | 0 | 0 | Off |
 | Eco | 1 | 0 | Eco |
@@ -181,34 +178,9 @@ There is **no** `modoconfortcd` on W — program Comfort/Reduced is not written 
 
 ---
 
-## CONFIG_R (`tipo = 0x03`) — partial (decoder)
-
-Not the full plantilla; fields our local stack uses:
-
-| Offset | Field | Notes |
-|--------|-------|-------|
-| 0 | `tipo` | `0x03` |
-| 10 | capability bits | e.g. ACS / mixed circuits |
-| 11–12 | `modelocaldera` | Model code |
-| 76–77 | `e_ceni` | Ash threshold (for ash %) |
-| 107 | `familia` | Frame family (`1` = this map) |
-
----
-
-## CONTADORES_R (`tipo = 0x06`) — partial (decoder)
-
-| Offset | Size | Field | Scale |
-|--------|------|-------|-------|
-| 0 | 1 | `tipo` | `0x06` |
-| 10 | 2 | `contquemador` / burner hours | raw hours |
-| 12 | 2 | `contkilos` | ×10 → kg pellets (decoder) |
-| 14 | 2 | ignitions (if present) | raw |
-
----
-
 ## Cloud JSON ↔ bits (API)
 
-The mobile app rarely sends raw frames; it sends REST patches. Mapping used by HA:
+The mobile app rarely sends raw frames; it sends REST patches that the Domusa backend turns into ESTADO_W / C2D:
 
 | App / API intent | REST helper | Bits / fields touched |
 |------------------|-------------|------------------------|
@@ -230,7 +202,7 @@ Corrections and captures from other families welcome via GitHub issues.
 
 # Frames binaris Domusa iConnect (família 1) *(català)*
 
-Mapa de bytes per a **familia 1** (p.ex. BioClass iC), a partir de les plantilles `@domusa/hexframes` de l’app i del decoder local.
+Mapa de bytes per a **familia 1** (p.ex. BioClass iC), a partir de les plantilles `@domusa/hexframes` de l’app iConnect.
 
 ## Tipus
 
@@ -238,8 +210,6 @@ Mapa de bytes per a **familia 1** (p.ex. BioClass iC), a partir de les plantille
 |--------|-----|-----|
 | `0x01` | ESTADO_R | Estat en viu (caldera → núvol) |
 | `0x02` | ESTADO_W | Ordre (27 B, núvol → caldera) |
-| `0x03` | CONFIG_R | Config / capacitats |
-| `0x06` | CONTADORES_R | Comptadors |
 
 ## Modes que més es confonen
 
