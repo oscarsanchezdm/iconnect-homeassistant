@@ -10,6 +10,61 @@ Device id on the wire is the Azure `registrationId` (certificate CN). Below it i
 
 ---
 
+## Device-to-cloud (D2C) — known good reference
+
+Telemetry from the ESP is **clear** on the local shim (and was observed the same way toward Azure). Use this as the ground-truth wrapper when guessing C2D.
+
+### Topic
+
+```text
+devices/<deviceId>/messages/events/
+```
+
+- Trailing `/`, **no** property bag (`$mid` / `$ct` / …) in captures.
+- QoS **1**, retain **0**.
+
+### Payload (exact JSON spacing)
+
+```json
+{"frame" : "<HEX>","deviceid":"<deviceId>"}
+```
+
+Observed quirks (stable across frames):
+
+| Detail | Value |
+|--------|--------|
+| Key order | `frame` then `deviceid` |
+| Spacing | **space before and after** `:` after `"frame"`; **no** space after `,` before `"deviceid"` |
+| Hex | contiguous, typically **uppercase**, no `0x` / spaces |
+| `deviceid` | same string as MQTT client id / cert CN |
+
+Lab examples (real publishes):
+
+```text
+# ESTADO_R (254 B JSON)
+devices/…/messages/events/
+{"frame" : "0100XXXXXXXXXXXX08E2022602580000000000ffff02a102a90000000005dc0000000000000000077c00010014000000000000010018760104b00000000000000000003d000000024000000000000000000001f4a40100000bcc0000491814ffffffffffffffffff","deviceid":"<deviceId>"}
+
+# CONTADORES_R (102 B JSON)
+{"frame" : "0600XXXXXXXXXXXX08E2059a000c0574001a0027000000a100020000","deviceid":"<deviceId>"}
+```
+
+### Observed MQTT payload sizes (JSON body only)
+
+| `tipo` (byte 0) | Name | Approx. JSON body length |
+|-----------------|------|--------------------------|
+| `0x01` | ESTADO_R (live state) | **254 B** |
+| `0x03` | CONFIG_R | **272 B** |
+| `0x06` | CONTADORES_R | **102 B** |
+
+Frame lengths vary by model/family; the JSON wrapper above is constant. Byte maps for family 1: [`frames.md`](frames.md).
+
+### Relation to C2D
+
+We mirrored this exact D2C JSON (spaced `"frame" :`) on **devicebound** with a 27-byte `ESTADO_W` hex — PUBACK, **no apply**. So C2D is **not** simply “same wrapper, opposite direction,” or else the W frame / property bag / signing still differs.
+
+---
+
 ## Network capture (real Azure C2D) — sizes only
 
 Source: PCAP of a live cloud session while the app issued heating **manual → program → manual → off** (`/tmp/domusa-cloud-handshake.pcap` on the lab host). Traffic is **TLS-encrypted**; only record lengths and handshake metadata are usable.
@@ -81,7 +136,7 @@ Sent locally → **PUBACK, no apply**. So **matching the Azure ciphertext length
 1. **Not always a naked 27-byte binary** — 107 and 163 are both far larger than 27.
 2. **Variable bodies** — “off” vs mode/program commands differ by ~56 bytes → different JSON / wrapper / property bag.
 3. **Size oracle is useful but incomplete** — several topic+body pairs can share the same length; only cleartext (or a controlled length-oracle matrix against live Azure) can disambiguate H1 vs H2 and the 163-byte wrapper.
-4. D2C from the boiler uses spaced JSON `{"frame" : "…","deviceid":"…"}`; that style was also tried on C2D without effect.
+4. D2C format is fully known (section above); mirroring that wrapper on C2D did not apply.
 
 ### Still useful next capture (if cloud is briefly available)
 
@@ -188,6 +243,7 @@ Payloads: partial JSON and/or spaced frame JSON. Names tried include:
 - Probes were run both **before** and **after** enabling local mTLS (Domusa client cert validation). Failure mode was the same: accept MQTT, ignore semantics.
 - Local stack: TLS front `:8883` → Mosquitto `:8884` → `dps-responder`; C2D published into the broker so the connected boiler receives it.
 - Matching Azure **TLS record length** locally is optional; the ESP MQTT parser should not care, but size-matched probes still failed.
+- D2C (events) is the opposite direction of C2D (devicebound); both use Azure IoT Hub MQTT topic conventions.
 
 ---
 
@@ -208,6 +264,15 @@ Payloads: partial JSON and/or spaced frame JSON. Names tried include:
 ---
 
 # Intents d’escriptura C2D local *(català)*
+
+## D2C (telemetria) — format conegut
+
+```text
+Topic:   devices/<deviceId>/messages/events/
+Payload: {"frame" : "<HEX>","deviceid":"<deviceId>"}
+```
+
+Espais al voltant de `:` després de `"frame"`; hex en majúscules; QoS 1; sense property bag. Mides típiques del JSON: **254 B** (`01`), **272 B** (`03`), **102 B** (`06`). Aquest mateix embolcall enviat a `devicebound` **no** aplica.
 
 ## Captura de xarxa (Azure real)
 

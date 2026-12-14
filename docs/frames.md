@@ -2,11 +2,13 @@
 
 Byte layout for **familia 1** (e.g. BioClass iC), from Domusa’s `@domusa/hexframes` plantillas in the iConnect app.
 
-Frames travel as hex inside MQTT JSON, typically:
+Frames travel as hex inside MQTT JSON. **D2C** (boiler → hub) is observed exactly as:
 
 ```json
-{"frame" : "<hex>","deviceid":"<registrationId>"}
+{"frame" : "<HEX>","deviceid":"<registrationId>"}
 ```
+
+Topic: `devices/<registrationId>/messages/events/` (QoS 1, no property bag). Full D2C notes and C2D size probes: [`c2d-attempts.md`](c2d-attempts.md).
 
 Endianness for multi-byte integers is **big-endian**. Bit `0` is the least-significant bit of the byte.
 
