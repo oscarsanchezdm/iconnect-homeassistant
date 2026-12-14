@@ -3,7 +3,8 @@
 Minimal **Azure DPS + IoT Hub** emulation so the iConnect module publishes telemetry to your broker.  
 **Read: OK. C2D write: not yet** (see the main README).
 
-Binary frame offsets (ESTADO_R / ESTADO_W): [`docs/frames.md`](../docs/frames.md).
+Binary frame offsets (ESTADO_R / ESTADO_W): [`docs/frames.md`](../docs/frames.md).  
+C2D write attempts + Azure capture sizes: [`docs/c2d-attempts.md`](../docs/c2d-attempts.md).
 
 No Domusa certificates are required. The boiler accepts TLS with an **auto-generated server certificate** and **no client cert** (mTLS off by default).
 

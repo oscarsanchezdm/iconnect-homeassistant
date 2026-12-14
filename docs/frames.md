@@ -226,6 +226,7 @@ The mobile app rarely sends raw frames; it sends REST patches that the Domusa ba
 ## References
 
 - Domusa iConnect Android app (`es.domusa.iconnect`), package `@domusa/hexframes`: `PLANTILLA_ESTADO_R` / `PLANTILLA_ESTADO_W` (familia 1), plus related `BufferSchema` encoders in the same plantillas.
+- Local C2D formats tried and Azure TLS size captures (107 / 163 B): [`c2d-attempts.md`](c2d-attempts.md).
 
 Corrections and captures from other families welcome via GitHub issues.
 

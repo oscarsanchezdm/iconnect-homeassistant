@@ -4,6 +4,8 @@ Custom integration to control **Domusa Teknik** boilers with an **iConnect** mod
 
 **Frame byte map (family 1):** see [`docs/frames.md`](docs/frames.md) for ESTADO_R / ESTADO_W offsets and value meanings.
 
+**Local C2D probes + Azure TLS sizes:** [`docs/c2d-attempts.md`](docs/c2d-attempts.md) (formats tried, 107 / 163 byte captures, negative results).
+
 ## Connection modes
 
 | Mode | Read | Write | When to use |
@@ -62,9 +64,9 @@ iConnect app commands **do not go over MQTT from the phone**. The app calls `PUT
   - `$iothub/methods/POST/#`
 - Twin desired and direct methods **do not** change boiler mode (tested).
 - The correct channel is **C2D `devicebound`**.
-- Real Azure captures (TLS record → MQTT size): typical commands ~**163 bytes** of useful MQTT (not a fixed minimum packet).
+- Real Azure captures (TLS record → MQTT size): **163** bytes (manual/program) and **107** bytes (off). Size-matched local reconstructions still do not apply — full catalogue: [`docs/c2d-attempts.md`](docs/c2d-attempts.md).
 - Official `ESTADO_W` (`@domusa/hexframes`, family 1) is a **27-byte** frame, type `0x02`, with fields such as `modofunccaldera`, setpoints, manual/program bits, `E_cManProg*`, etc. Full layout: [`docs/frames.md`](docs/frames.md).
-- We have sent variants that get a boiler PUBACK (MQTT accepts the message) but **no state change** (`work_mode` / sensors do not move).
+- We have sent many wrappers that get a boiler PUBACK (MQTT accepts the message) but **no state change** (`work_mode` / sensors do not move).
 
 ### What we **do not** have (blocker)
 
@@ -134,6 +136,8 @@ Integració personalitzada per controlar calderes **Domusa Teknik** amb mòdul *
 
 **Mapa de bytes dels frames (família 1):** [`docs/frames.md`](docs/frames.md) (ESTADO_R / ESTADO_W, valors possibles).
 
+**Proves C2D locals + mides TLS d’Azure:** [`docs/c2d-attempts.md`](docs/c2d-attempts.md).
+
 ## Modes de connexió
 
 | Mode | Lectura | Escriptura | Quan fer-lo servir |
@@ -167,7 +171,7 @@ En mode núvol, Domusa sovint només renova el `unixtime` de l’estat cada ~20 
 
 ## MQTT local (read-only)
 
-Vegeu **[`local-mqtt-stack/`](local-mqtt-stack/)** (proxy TLS + responedor DPS/IoT Hub + Mosquitto). **Lectura OK**; certificats Domusa no es publiquen al repo. **Escriptura** bloquejada pel payload C2D exacte del backend Domusa (cal UART / firmware / clau client).
+Vegeu **[`local-mqtt-stack/`](local-mqtt-stack/)** (proxy TLS + responedor DPS/IoT Hub + Mosquitto). **Lectura OK**; certificats Domusa no es publiquen al repo. **Escriptura** bloquejada pel payload C2D exacte (captures de mida 107/163 B i formats provats: [`docs/c2d-attempts.md`](docs/c2d-attempts.md)).
 
 ## Serveis
 
