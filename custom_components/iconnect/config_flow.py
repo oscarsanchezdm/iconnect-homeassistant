@@ -87,7 +87,7 @@ class IConnectConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         schema = vol.Schema(
             {
-                vol.Required("alias", default="Lab"): str,
+                vol.Required("alias", default="iConnect"): str,
                 vol.Required(
                     CONF_MQTT_PREFIX, default=DEFAULT_MQTT_PREFIX
                 ): str,

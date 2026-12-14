@@ -38,16 +38,18 @@ Observed quirks (stable across frames):
 | Hex | contiguous, typically **uppercase**, no `0x` / spaces |
 | `deviceid` | same string as MQTT client id / cert CN |
 
-Lab examples (real publishes):
+Lab examples (structure only; ids redacted):
 
 ```text
-# ESTADO_R (254 B JSON)
-devices/…/messages/events/
-{"frame" : "0100XXXXXXXXXXXX08E2022602580000000000ffff02a102a90000000005dc0000000000000000077c00010014000000000000010018760104b00000000000000000003d000000024000000000000000000001f4a40100000bcc0000491814ffffffffffffffffff","deviceid":"<deviceId>"}
+# ESTADO_R (~254 B JSON) — hex starts tipo|00|<6-byte device_token>|<seq>|…
+devices/<deviceId>/messages/events/
+{"frame" : "0100XXXXXXXXXXXX08E2…","deviceid":"<deviceId>"}
 
-# CONTADORES_R (102 B JSON)
-{"frame" : "0600XXXXXXXXXXXX08E2059a000c0574001a0027000000a100020000","deviceid":"<deviceId>"}
+# CONTADORES_R (~102 B JSON)
+{"frame" : "0600XXXXXXXXXXXX08E2…","deviceid":"<deviceId>"}
 ```
+
+(`XXXXXXXXXXXX` = 6-byte device token from the module; same value appears in every D2C frame type.)
 
 ### Observed MQTT payload sizes (JSON body only)
 
@@ -257,7 +259,7 @@ Payloads: partial JSON and/or spaced frame JSON. Names tried include:
 
 ## References
 
-- Lab notes from local MQTT shim probing (Lab, Dec 2025–2026).  
+- Lab notes from local MQTT shim probing (Dec 2025–2026).  
 - Azure C2D **sizes** from TLS PCAP of real cloud sessions (contents encrypted).  
 - Frame field layout: [`frames.md`](frames.md) (from iConnect APK `@domusa/hexframes`).
 
