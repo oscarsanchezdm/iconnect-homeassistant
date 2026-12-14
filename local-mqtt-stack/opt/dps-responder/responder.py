@@ -712,14 +712,8 @@ def on_disconnect(client, userdata, flags, reason_code, properties=None):
 
 
 def seed_last_type03_if_known() -> None:
-    """Re-parse a recently seen type-03 so work_mode is available after restart."""
-    sample = (
-        "0300XXXXXXXXXXXX5FC001000200190064006401901388000000000001"
-        "000a00000002025800030000000000050000000a00c3000000e501c200"
-        "3244000200010000002d000a0001001b0ad2041a000002d002d000000000"
-        "00640019010000060000000000000002d0c7a901000000ff0c"
-    )
-    decode_frame(sample)
+    """Optional: no lab-specific frame is shipped. Live type-03 fills state."""
+    return
 
 
 def main():
